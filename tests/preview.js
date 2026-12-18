@@ -5,7 +5,7 @@
 // --at sets the time of day the pages believe it is, so a screenshot shows a full day of feed.
 // snapshot.json: { search: <POST /search/ result>, digests: { "Digest … .md": "<markdown>" }, raw: { "YYYY-MM-DD-HH.jsonl": "<the file>" or <line count> },
 //                  replies: { "<post id> YYYY-MM-DD HHMMSS.json": "<the file>" } }
-// "Write 3 options" is answered by a stand-in for digest.py --watch, with invented drafts.
+// "Write 3 options" and "Ask about this post" are answered by a stand-in for digest.py --watch, with invented text.
 const fs = require('fs');
 const path = require('path');
 
@@ -136,14 +136,24 @@ window.chrome = {
 const answer = (body, type = 'application/json') => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status: 200, headers: { 'Content-Type': type } });
 // Stands in for digest.py --watch: a request file is answered a moment later with three drafts.
 const two = n => String(n).padStart(2, '0');
-function writeOptions(id, req) {
+function writeOptions(file, req) {
   const d = new Date();
-  const name = id + ' ' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + ' ' + two(d.getHours()) + two(d.getMinutes()) + two(d.getSeconds()) + '.json';
-  const note = req.note ? ' (' + req.note + ')' : '';
-  DATA.replies[name] = JSON.stringify({ id, action: req.action, options: [
-    { angle: 'question', text: 'what would you do differently if you started this again today?' + note },
-    { angle: 'counterpoint', text: 'this holds until the team doubles. after that the cost moves from building it to explaining it.' + note },
-    { angle: 'practical tip', text: 'write down the one number you expect to move before you ship it. it makes the follow-up post easy.' + note }] });
+  const ask = file.endsWith('.ask');
+  const id = file.replace('.ask', '');
+  const name = id + ' ' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + ' ' + two(d.getHours()) + two(d.getMinutes()) + two(d.getSeconds()) + (ask ? ' ask' : '') + '.json';
+  if (ask) {
+    DATA.replies[name] = JSON.stringify({ id, kind: 'ask', question: req.question,
+      answer: 'An idempotency key is an id the client sends with a request, so a retry is recognised and not run twice. The post is about payments, where a timeout and a retry would otherwise charge the card two times. The diagram it mentions is an image, which I cannot see.' });
+    return;
+  }
+  const funny = /funny/.test(req.note || '');
+  DATA.replies[name] = JSON.stringify({ id, action: req.action, options: funny ? [
+    { angle: 'dry', text: 'we retried a payment once. the customer was very loyal that month' },
+    { angle: 'understated', text: 'one diagram. our version of this is a 40 page doc nobody opens' },
+    { angle: 'self-own', text: 'learned this the day our retry logic worked perfectly' }] : [
+    { angle: 'question', text: 'where do you keep the keys, and for how long' },
+    { angle: 'counterpoint', text: "works until two services disagree on what counts as the same request. that's where it got us" },
+    { angle: 'practical tip', text: "store the response with the key, not just the key. then a retry gets the same answer back" }] });
 }
 window.fetch = async (url, o = {}) => {
   const p = decodeURIComponent(new URL(url).pathname);
@@ -154,7 +164,7 @@ window.fetch = async (url, o = {}) => {
   if (p === '/vault/X Feed/replies/') return answer({ files: Object.keys(DATA.replies) });
   if (p.startsWith('/vault/X Feed/replies/')) return answer(DATA.replies[p.split('/').pop()] || '{}');
   if (p.startsWith('/vault/X Feed/requests/')) {
-    if (o.method === 'PUT') setTimeout(writeOptions, 2500, p.split('/').pop().replace('.json', ''), JSON.parse(o.body));
+    if (o.method === 'PUT') setTimeout(writeOptions, 2500, p.split('/').pop().replace(/\.json$/, ''), JSON.parse(o.body));
     return new Response(null, { status: 204 });
   }
   if (p.startsWith('/vault/X Feed/raw/')) { const f = DATA.raw[p.split('/').pop()]; return answer(typeof f === 'number' ? 'x\\n'.repeat(f) : f || '', 'text/plain'); }

@@ -18,8 +18,9 @@ Everything runs on your own computer. Nothing is ever posted for you.
 - **Reply drafts (optional).** The extension logs the posts in your Home timeline. Every 3 hours a
   small script asks Claude which ones are worth a reply and writes three drafts for each, in your
   voice and from different angles. Every other logged post is listed too: press **Write 3 options**
-  on any of them, or write your own. You edit the text in the dashboard and open it in X's own
-  compose box.
+  on any of them (funny, blunt, short, or whatever you type), or write your own. Not sure what a
+  post is about? **Ask about this post** explains it first. You edit the text in the dashboard and
+  open it in X's own compose box.
 - **Whole accounts (optional).** Name a few handles and every post of theirs that loads is saved,
   with threads joined into one note.
 - **A feed that cleans up after itself.** The logged posts and digests are deleted once a day. You
@@ -29,7 +30,7 @@ Everything runs on your own computer. Nothing is ever posted for you.
 |---|---|---|
 | ![Replies](docs/replies.png) | ![Topics](docs/topics.png) | ![Popup](docs/popup.png) |
 
-![All posts from the feed, with reply options written on request](docs/all-posts.png)
+![All posts from the feed: a post explained on request, then three funny reply options](docs/all-posts.png)
 
 The screenshots use invented accounts and posts.
 
@@ -41,7 +42,8 @@ The screenshots use invented accounts and posts.
  you click Bookmark   ──▶  extension reads X's own answer  ──▶   X Bookmarks/2026-01-05 handle - text.md
  your Home timeline   ──▶  extension logs the posts        ──▶   X Feed/raw/2026-01-05-14.jsonl
                            digest.py (every 3 h) + Claude  ──▶   X Feed/Digest 2026-01-05 1500.md
- "Write 3 options"    ──▶  digest.py --watch + Claude      ──▶   X Feed/replies/<post id> <time>.json
+ "Write 3 options",   ──▶  digest.py --watch + Claude      ──▶   X Feed/replies/<post id> <time>.json
+ "Ask about this post"
                            dashboard reads the vault       ◀──   (one search request)
 ```
 
@@ -138,13 +140,19 @@ people and reposts are skipped.
    - **Picked for you** is the digest's short list. Each post has three drafts; choose one by its
      angle (for example "Question", "Counterpoint"), or **Write my own**.
    - **All posts** is everything logged from your feed, with search, sorting and two filters.
-     Open any post and press **Write 3 options**. Type an instruction first if you want one
-     ("shorter", "funnier", "ask a question"). **Write 3 more** adds another set.
+     Open any post and press **Write 3 options**. **Write 3 more** adds another set.
+   - Set the tone before you press it: **Funny**, **Blunt**, **Short**, **Question**, or type
+     your own instruction ("mention Rust", "disagree politely").
+   - **Ask about this post** (in the panel, above the drafts) explains a post before you reply:
+     **Explain this post**, **What is the context?**, **Is this right?**, or your own question.
+     Drafts written afterwards use what was explained. The answer comes from the text of the
+     post and the post it quotes; images, links and replies are not read.
    - Switch between **Reply** and **Quote**, edit the text, then press **Reply on X**. X opens
      with your text filled in; you post it yourself.
 
-**Write 3 options** is answered by `digest.py --watch`, the reply writer the installer starts. The
-dashboard leaves a small request file in the feed folder, the writer answers in about ten seconds,
+**Write 3 options** and **Ask about this post** are answered by `digest.py --watch`, the reply
+writer the installer starts. The dashboard leaves a small request file in the feed folder, the
+writer answers in about ten seconds,
 and your Anthropic key stays in `digest/config.json`, never in the browser. If the button says the
 writer is not running, start it with `.venv/bin/python digest.py --watch`.
 
@@ -154,22 +162,29 @@ Useful commands, from the `digest` folder:
 .venv/bin/python digest.py --dry        # show the ranked posts, call no model, write nothing
 .venv/bin/python digest.py --hours 6    # make a digest now from the last 6 hours
 .venv/bin/python digest.py --draft URL  # three reply options for one logged post, now
+.venv/bin/python digest.py --draft URL --note "funny"
+.venv/bin/python digest.py --ask URL    # explain one logged post (--question "..." asks something else)
 .venv/bin/python digest.py --watch      # the reply writer (the installer keeps one running)
 tail digest.log                         # what each run did
 ./install-macos.sh remove               # stop both jobs
 ```
 
+The drafts are written to read like something typed on a phone: short, one thought, plain words,
+no hashtags or long dashes, and none of the phrases that give machine text away. The rules are the
+`VOICE` text near the top of `digest.py`; your own `profile.md` is read with them and wins where
+the two differ. Read a draft before you post it all the same: it is your name on it.
+
 Each run sends up to 120 posts and your profile to the Anthropic API and costs real money on
 your account. As a rough guide, on the default model (`claude-opus-5`) a run is about 10 to 30
-cents with a busy feed, and there are about 8 runs a day. Each **Write 3 options** sends one post
-and your profile, and costs about a cent. Set `model` in `config.json` to
+cents with a busy feed, and there are about 8 runs a day. Each **Write 3 options** or question
+sends one post and your profile, and costs about a cent. Set `model` in `config.json` to
 `claude-sonnet-5` or `claude-haiku-4-5` to pay less. If the model declines a request,
 `fallback_model` answers it instead; set it to `""` to turn that off. `drafts_per_pick` (1 to 5)
 sets how many drafts each pick gets.
 
 ### Daily cleanup
 The feed is meant to be thrown away. Every day at 23:30 the digests, the logged posts and the
-reply options written for them are deleted.
+drafts and answers written for them are deleted.
 30 minutes before, you get a system notification and a notice in the dashboard with a
 **Keep the digests** button, which copies them to `X Feed Archive/` first. If Chrome or Obsidian is
 closed at that time, the warning and the cleanup happen when both are open again. A digest that
@@ -181,7 +196,7 @@ Bookmarks are never deleted.
 - **Local.** Posts go from your browser to your vault on `127.0.0.1`. The extension sends nothing
   to any other server and has no analytics.
 - **The digest is the one exception.** If you set it up, the posts it ranks, the posts you ask
-  options for, and your `profile.md` go to the Anthropic API under your own key. Without the
+  options or questions about, and your `profile.md` go to the Anthropic API under your own key. Without the
   digest, nothing leaves your computer.
 - **It never posts, likes or follows.** "Reply on X" only opens X's compose box.
 - **Background refresh is automated activity on your account.** It reloads one tab and scrolls it.
