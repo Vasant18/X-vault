@@ -28,8 +28,8 @@ export type FeedPost = {
   quoted: { handle: string; text: string; url: string } | null;
 };
 
-/** One entry of a reply-options file: a draft, or the reason there is none. */
-export type ReplyEntry = { label?: string; text?: string; action?: "reply" | "quote"; error?: string; at: number | null };
+/** One entry of what was written for a post: a draft, an answer to a question, or the reason there is none. */
+export type ReplyEntry = { label?: string; text?: string; action?: "reply" | "quote"; question?: string; answer?: string; error?: string; ask?: boolean; at: number | null };
 
 export type Pick = {
   n: number;

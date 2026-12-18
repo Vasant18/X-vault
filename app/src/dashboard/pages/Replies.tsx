@@ -33,7 +33,7 @@ export function RepliesPage() {
   const pickedIds = useMemo(() => new Map(picks.map((p) => [p.postId, p])), [picks]);
   const hasDrafts = useMemo(() => {
     const written = feed?.replies ?? {};
-    return (id: string) => pickedIds.has(id) || Boolean(written[id]?.length) || Boolean(store.options[id]?.items.length);
+    return (id: string) => pickedIds.has(id) || Boolean(written[id]?.some((n) => !/ ask\.json$/.test(n))) || Boolean(store.options[id]?.items.length);
   }, [pickedIds, feed, store.options]);
   const feedList = useMemo(() => filterFeed(posts, { q, sort, following, drafted }, hasDrafts), [posts, q, sort, following, drafted, hasDrafts]);
   const views = [

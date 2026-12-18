@@ -1,8 +1,9 @@
-// Side panel. For a post from the feed: the post, why it was picked (if it was), and the reply
-// options, which can be edited here before one opens in X's own compose box. For a bookmark:
+// Side panel. For a post from the feed: the post, why it was picked (if it was), questions about
+// it, and the reply options, which can be edited here before one opens in X's own compose box. For a bookmark:
 // what the note holds and the two places to open it. Nothing is ever posted from here.
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type RefObject } from "react";
 import { ago, clock, compact, composeUrl, firstLine, longDate, pickStats, postTime, PRIORITY_LABEL, topicName, type Target } from "@/lib/model";
+import { NO_OPTIONS, type PostPayload } from "@/lib/store";
 import { V, type Row } from "@/lib/vault";
 import { PanelIcon, TriangleIcon } from "@/obsidianui/icons";
 import { Segmented } from "@/obsidianui/ui";
@@ -27,6 +28,25 @@ const ACTIONS = [
   { id: "reply", label: "Reply" },
   { id: "quote", label: "Quote" },
 ] as const;
+/** Tones for the next set of drafts; the note is what the writer is told. */
+const TONES = [
+  { id: "funny", label: "Funny", note: "funny: dry humour about this post's own details" },
+  { id: "blunt", label: "Blunt", note: "blunt and direct, no hedging" },
+  { id: "short", label: "Short", note: "one short line each" },
+  { id: "curious", label: "Question", note: "each draft asks a real question" },
+] as const;
+const QUESTIONS = ["Explain this post", "What is the context?", "Is this right?"];
+
+const canAsk = (t: Target) => /^\d+$/.test(t.id);
+const payload = (t: Target): PostPayload => ({
+  handle: t.handle,
+  text: t.text,
+  likes: t.post?.likes,
+  replies: t.post?.replies,
+  views: t.post?.views,
+  followers: t.post?.followers,
+  quoted: t.quoted ? { handle: t.quoted.handle, text: t.quoted.text } : null,
+});
 
 export function Details({ target, row, phase, open, visible, panelRef, hideRef, onHide }: Props) {
   const { uid } = useDash();
@@ -123,11 +143,80 @@ function TargetBody({ target }: { target: Target }) {
           <p>{pick.why}</p>
         </Disclosure>
       )}
+      {canAsk(target) && (
+        <Disclosure key={`q-${target.id}`} title="Ask about this post">
+          <AskAbout key={target.id} target={target} />
+        </Disclosure>
+      )}
     </>
   );
 }
 
-const NO_OPTIONS = { items: [], busy: false, error: null };
+/** Questions about the post, answered by the same local writer that drafts the replies. */
+function AskAbout({ target }: { target: Target }) {
+  const { uid, store } = useDash();
+  const { askAbout } = store;
+  const state = store.options[target.id] ?? NO_OPTIONS;
+  const [question, setQuestion] = useState("");
+  const last = useRef<HTMLDivElement>(null);
+  const shown = useRef(state.answers.length);
+
+  useEffect(() => {
+    if (state.answers.length > shown.current) last.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    shown.current = state.answers.length;
+  }, [state.answers.length]);
+
+  function ask(text: string) {
+    const q = text.trim();
+    if (!q || state.asking) return;
+    setQuestion("");
+    askAbout({ id: target.id, question: q, post: payload(target) });
+  }
+
+  return (
+    <div className="qa-box">
+      {state.answers.map((a, i) => (
+        <div key={i} className="qa" ref={i === state.answers.length - 1 ? last : undefined}>
+          <p className="qa-q">{a.question || "Explain this post"}</p>
+          <p className="qa-a pre">{a.answer}</p>
+        </div>
+      ))}
+      {state.asking && (
+        <p className="ask-note" role="status">
+          Reading the post. This takes about 10 seconds.
+        </p>
+      )}
+      {state.askError && !state.asking && (
+        <p className="ask-note" data-error="true" role="alert">
+          {state.askError}
+        </p>
+      )}
+      <div className="tones">
+        {QUESTIONS.map((q) => (
+          <button key={q} type="button" className="tone press" disabled={state.asking} onClick={() => ask(q)}>
+            {q}
+          </button>
+        ))}
+      </div>
+      <form
+        className="ask ask-plain"
+        onSubmit={(e) => {
+          e.preventDefault();
+          ask(question);
+        }}
+      >
+        <label htmlFor={`${uid}-question`} className="sr-only">
+          Your question about this post
+        </label>
+        <input id={`${uid}-question`} className="ask-input" value={question} placeholder="Or ask your own question" disabled={state.asking} onChange={(e) => setQuestion(e.target.value)} />
+        <button type="submit" className="btn press ask-btn" disabled={state.asking || !question.trim()}>
+          {state.asking ? "Asking" : "Ask"}
+        </button>
+      </form>
+    </div>
+  );
+}
+
 const sentence = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
 
 /** The reply options for one post, a box to write your own, and the button that asks for more. */
@@ -140,10 +229,18 @@ function ReplyComposer({ target }: { target: Target }) {
   const [choice, setChoice] = useState<number | "custom">(choices.length ? 0 : "custom");
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [note, setNote] = useState("");
+  const [tones, setTones] = useState<string[]>([]);
   const waiting = useRef(false);
   const count = useRef(choices.length);
+  const optsRef = useRef<HTMLDivElement>(null);
   const inputId = `${uid}-composer`;
-  const canAsk = /^\d+$/.test(target.id);
+
+  // The chosen option stays in view when the list of options is longer than its box.
+  useEffect(() => {
+    const chosen = optsRef.current?.querySelector<HTMLElement>('[aria-checked="true"]');
+    const box = optsRef.current;
+    if (chosen && box) box.scrollTop = Math.max(0, chosen.offsetTop - box.offsetTop - 34);
+  }, [choice, choices.length]);
 
   useEffect(() => {
     loadOptions(target.id);
@@ -170,15 +267,10 @@ function ReplyComposer({ target }: { target: Target }) {
     if (url) window.open(url, "_blank", "noopener,noreferrer");
   }
 
-  function ask() {
+  function write() {
     waiting.current = true;
-    const { post, pick } = target;
-    requestOptions({
-      id: target.id,
-      action,
-      note: note.trim(),
-      post: { handle: target.handle, text: target.text, likes: post?.likes, replies: post?.replies, views: post?.views, followers: post?.followers, quoted: target.quoted ? { handle: target.quoted.handle, text: target.quoted.text } : (pick?.quoted ?? null) },
-    });
+    const wanted = [...TONES.filter((t) => tones.includes(t.id)).map((t) => t.note), note.trim()].filter(Boolean).join("; ");
+    requestOptions({ id: target.id, action, note: wanted, post: payload(target) });
   }
 
   return (
@@ -188,7 +280,7 @@ function ReplyComposer({ target }: { target: Target }) {
         <Segmented label="Reply or quote post" options={ACTIONS} value={action} onChange={setAction} className="seg-mini" />
       </div>
 
-      <div className="opts" role="radiogroup" aria-label="Which draft">
+      <div ref={optsRef} className="opts" role="radiogroup" aria-label="Which draft">
         {choices.map((c, i) => (
           <button key={i} type="button" role="radio" aria-checked={choice === i} className="opt press" onClick={() => setChoice(i)}>
             <i>{i + 1}</i>
@@ -238,34 +330,50 @@ function ReplyComposer({ target }: { target: Target }) {
         </button>
       </div>
 
-      {canAsk && (
-        <div className="ask">
-          <label htmlFor={`${inputId}-note`} className="sr-only">
-            What the new options should be like
-          </label>
-          <input
-            id={`${inputId}-note`}
-            className="ask-input"
-            value={note}
-            placeholder="Optional: shorter, funnier, ask a question"
-            disabled={asked.busy}
-            onChange={(e) => setNote(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                if (!asked.busy) ask();
-              }
-            }}
-          />
-          <button type="button" className="btn press ask-btn" disabled={asked.busy} data-busy={asked.busy} onClick={ask}>
-            <SparkIcon size={14} />
-            {asked.busy ? "Writing" : choices.length ? "Write 3 more" : "Write 3 options"}
-          </button>
+      {canAsk(target) && (
+        <div className="ask-block">
+          <div className="tones" role="group" aria-label="Tone of the next drafts">
+            {TONES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className="tone press"
+                aria-pressed={tones.includes(t.id)}
+                disabled={asked.busy}
+                onClick={() => setTones((all) => (all.includes(t.id) ? all.filter((x) => x !== t.id) : [...all, t.id]))}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <div className="ask">
+            <label htmlFor={`${inputId}-note`} className="sr-only">
+              What the new options should be like
+            </label>
+            <input
+              id={`${inputId}-note`}
+              className="ask-input"
+              value={note}
+              placeholder="Or say it yourself: mention Rust, disagree"
+              disabled={asked.busy}
+              onChange={(e) => setNote(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  if (!asked.busy) write();
+                }
+              }}
+            />
+            <button type="button" className="btn press ask-btn" disabled={asked.busy} data-busy={asked.busy} onClick={write}>
+              <SparkIcon size={14} />
+              {asked.busy ? "Writing" : choices.length ? "Write 3 more" : "Write 3 options"}
+            </button>
+          </div>
         </div>
       )}
       {asked.busy && (
         <p className="ask-note" role="status">
-          Writing three {action === "quote" ? "quote posts" : "replies"} from different angles. This takes about 15 seconds.
+          Writing three {action === "quote" ? "quote posts" : "replies"} from different angles. This takes about 10 seconds.
         </p>
       )}
       {asked.error && !asked.busy && (

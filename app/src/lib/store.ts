@@ -15,17 +15,16 @@ export type Theme = "system" | "light" | "dark";
 export type Conn = "checking" | "ok" | "nokey" | "offline" | "rejected";
 export type LoadedDigest = { name: string; at: number; data: Digest };
 
-/** Reply options written on request for one post. */
-export type Options = { items: Draft[]; busy: boolean; error: string | null };
-export type OptionRequest = {
-  id: string;
-  action: "reply" | "quote";
-  note: string;
-  post: { handle: string; text: string; likes?: number | null; replies?: number | null; views?: number | null; followers?: number | null; quoted?: { handle: string; text: string } | null };
-};
-const NO_OPTIONS: Options = { items: [], busy: false, error: null };
+export type Answer = { question: string; answer: string };
+/** What was written on request for one post: reply options, and answers to questions about it. */
+export type Options = { items: Draft[]; busy: boolean; error: string | null; answers: Answer[]; asking: boolean; askError: string | null };
+export type PostPayload = { handle: string; text: string; likes?: number | null; replies?: number | null; views?: number | null; followers?: number | null; quoted?: { handle: string; text: string } | null };
+export type OptionRequest = { id: string; action: "reply" | "quote"; note: string; post: PostPayload };
+export type AskRequest = { id: string; question: string; post: PostPayload };
+export const NO_OPTIONS: Options = { items: [], busy: false, error: null, answers: [], asking: false, askError: null };
 const ANSWER_WAIT = 90e3;
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+const isAnswerFile = (name: string) => / ask\.json$/.test(name);
 
 type Cfg = { baseUrl: string; apiKey: string; folder: string; feedFolder: string };
 
@@ -63,45 +62,69 @@ export function useStore({ index = true }: { index?: boolean | "stale" } = {}) {
 
   const patchOptions = useCallback((id: string, change: Partial<Options>) => setOptions((all) => ({ ...all, [id]: { ...(all[id] ?? NO_OPTIONS), ...change } })), []);
 
-  /** Reads every reply-options file written for a post. */
+  const optionsNow = useRef(options);
+  useEffect(() => {
+    optionsNow.current = options;
+  }, [options]);
+
+  /** Reads everything written for a post: reply options and answers. */
   const loadOptions = useCallback(
     async (id: string) => {
       const client = api.current;
       if (!client) return;
       const names = (await client.list(`${feedFolder.current}/replies`).catch(() => [] as string[])).filter((n) => n.startsWith(`${id} `)).sort();
       const entries = await V.readReplies(client, feedFolder.current, names);
-      patchOptions(id, { items: entries.flatMap((e) => (e.text ? [{ label: e.label ?? "", text: e.text }] : [])) });
+      patchOptions(id, {
+        items: entries.flatMap((e) => (e.text ? [{ label: e.label ?? "", text: e.text }] : [])),
+        answers: entries.flatMap((e) => (e.answer ? [{ question: e.question ?? "", answer: e.answer }] : [])),
+      });
     },
     [patchOptions],
   );
 
-  /** Leaves a request in the vault for the local reply writer (digest.py --watch) and waits for its answer. */
-  const requestOptions = useCallback(
-    async (req: OptionRequest) => {
+  /** Leaves a request in the vault for the local writer (digest.py --watch) and waits for its answer. Returns what went wrong, if anything. */
+  const sendRequest = useCallback(
+    async (id: string, ask: boolean, body: Record<string, unknown>): Promise<string | null> => {
       const client = api.current;
-      if (!client) return patchOptions(req.id, { error: "Obsidian is not connected." });
+      if (!client) return "Obsidian is not connected.";
       const dir = `${feedFolder.current}/replies`;
-      const request = `${feedFolder.current}/requests/${req.id}.json`;
-      patchOptions(req.id, { busy: true, error: null });
+      const request = `${feedFolder.current}/requests/${id}${ask ? ".ask" : ""}.json`;
       try {
         const before = new Set(await client.list(dir));
-        await client.write(request, JSON.stringify({ ...req, count: 3, at: new Date().toISOString() }));
+        // What was already explained goes along, so drafts and follow-up answers build on it.
+        await client.write(request, JSON.stringify({ ...body, asked: (optionsNow.current[id]?.answers ?? []).slice(-3), at: new Date().toISOString() }));
         const deadline = Date.now() + ANSWER_WAIT;
         while (Date.now() < deadline) {
           await sleep(1500);
-          const fresh = (await client.list(dir)).filter((n) => n.startsWith(`${req.id} `) && !before.has(n));
+          const fresh = (await client.list(dir)).filter((n) => n.startsWith(`${id} `) && isAnswerFile(n) === ask && !before.has(n));
           if (!fresh.length) continue;
           const failed = (await V.readReplies(client, feedFolder.current, fresh)).find((e) => e.error);
-          await loadOptions(req.id);
-          return patchOptions(req.id, { busy: false, error: failed ? `The drafts could not be written: ${failed.error}` : null });
+          await loadOptions(id);
+          return failed ? `${ask ? "The question could not be answered" : "The drafts could not be written"}: ${failed.error}` : null;
         }
         await client.remove(request).catch(() => null);
-        patchOptions(req.id, { busy: false, error: "No answer after 90 seconds. The reply writer is not running: start it with digest.py --watch." });
+        return "No answer after 90 seconds. The reply writer is not running: start it with digest.py --watch.";
       } catch {
-        patchOptions(req.id, { busy: false, error: "Obsidian did not take the request. Check that it is open." });
+        return "Obsidian did not take the request. Check that it is open.";
       }
     },
-    [loadOptions, patchOptions],
+    [loadOptions],
+  );
+
+  const requestOptions = useCallback(
+    async (req: OptionRequest) => {
+      patchOptions(req.id, { busy: true, error: null });
+      patchOptions(req.id, { busy: false, error: await sendRequest(req.id, false, { ...req, count: 3 }) });
+    },
+    [patchOptions, sendRequest],
+  );
+
+  const askAbout = useCallback(
+    async (req: AskRequest) => {
+      patchOptions(req.id, { asking: true, askError: null });
+      patchOptions(req.id, { asking: false, askError: await sendRequest(req.id, true, { ...req }) });
+    },
+    [patchOptions, sendRequest],
   );
 
   const refreshStatus = useCallback(async () => {
@@ -181,6 +204,7 @@ export function useStore({ index = true }: { index?: boolean | "stale" } = {}) {
       refresh,
       loadOptions,
       requestOptions,
+      askAbout,
       async keep(names?: string[]) {
         const r = await send<{ kept?: string[]; folder?: string; error?: string }>({ kind: "cleanup-keep", names });
         await refreshStatus();
@@ -211,7 +235,7 @@ export function useStore({ index = true }: { index?: boolean | "stale" } = {}) {
       notifyTest: () => send<{ ok: boolean; error?: string | null }>({ kind: "notify-test" }),
       openDashboard: (hash = "") => send({ kind: "open-dashboard", hash }),
     }),
-    [refresh, refreshStatus, cfg, loadOptions, requestOptions],
+    [refresh, refreshStatus, cfg, loadOptions, requestOptions, askAbout],
   );
 
   return { cfg, conn, rows, indexAt, status, feed, digests, options, accent, theme, now, loading, ...actions };
