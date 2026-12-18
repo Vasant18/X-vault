@@ -49,7 +49,7 @@
     const { date } = L.idDate(r.id);
     const url = `https://x.com/${handle}/status/${r.id}`;
     const cut = parts.some(p => p.cut);
-    const fm = ['---', 'type: author-post', `tags: [author-post, author/${handle.toLowerCase()}, ${topic}]`, 'source: X',
+    const fm = ['---', 'type: author-post', `tags: [author-post, author/${handle.toLowerCase()}, ${L.topicTag(topic, extra)}]`, 'source: X',
       `author: "${yamlStr(r.name || handle)}"`, `handle: "@${handle}"`, `url: ${url}`, `date: ${date}`];
     if (parts.length > 1) fm.push(`thread: ${parts.length}`);
     if (cut) fm.push('text: possibly-cut');
@@ -88,11 +88,11 @@
     let busy = Promise.resolve();
 
     async function cfg() {
-      const c = await storage.get(['baseUrl', 'apiKey', 'authors', 'authorFolder', 'noteFrontmatter', 'noteBlock']);
+      const c = await storage.get(['baseUrl', 'apiKey', 'authors', 'authorFolder', 'noteFrontmatter', 'noteBlock', 'tagPrefix']);
       return {
         baseUrl: (c.baseUrl || 'http://127.0.0.1:27123').replace(/\/+$/, ''), apiKey: c.apiKey || '',
         authors: (c.authors || []).map(norm).filter(Boolean), folder: c.authorFolder || 'X Authors',
-        extra: { frontmatter: c.noteFrontmatter || '', block: c.noteBlock || '' },
+        extra: { frontmatter: c.noteFrontmatter || '', block: c.noteBlock || '', tagPrefix: c.tagPrefix || 'topic' },
       };
     }
     const skey = h => 'au:' + h;

@@ -24,11 +24,12 @@
 
   const clock = ms => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-  function describe(digests, raw) {
+  function describe(digests, raw, replies = 0) {
     const parts = [];
     if (digests) parts.push(plural(digests, 'digest', 'digests'));
     if (raw) parts.push(plural(raw, 'hour of logged posts', 'hours of logged posts'));
-    return parts.join(' and ');
+    if (replies) parts.push(plural(replies, 'set of reply options', 'sets of reply options'));
+    return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts.join('');
   }
 
   function createCleanup({ storage, fetchFn, notify = async () => { }, now = () => Date.now() }) {
@@ -60,20 +61,23 @@
     // the digest job to be done with. cutoff is the moment of the warning, so a digest that arrives
     // after the warning was shown is never deleted by that cleanup; it goes with the next one.
     async function targets(c, boundary, cutoff = boundary) {
-      const [names, raw] = await Promise.all([c.api.list(c.folder), c.api.list(`${c.folder}/raw`)]);
+      const [names, raw, replies, requests] = await Promise.all([c.api.list(c.folder), c.api.list(`${c.folder}/raw`), c.api.list(`${c.folder}/replies`), c.api.list(`${c.folder}/requests`)]);
+      const upTo = Math.min(boundary, cutoff);
       return {
-        digests: names.filter(n => V.DIGEST_RE.test(n) && V.fileTime(n) <= Math.min(boundary, cutoff)),
+        digests: names.filter(n => V.DIGEST_RE.test(n) && V.fileTime(n) <= upTo),
         raw: raw.filter(n => V.RAW_RE.test(n) && V.fileTime(n) <= boundary - RAW_GRACE),
+        replies: replies.filter(n => V.REPLY_RE.test(n) && V.fileTime(n) <= upTo),
+        requests: requests.filter(n => /^\d+\.json$/.test(n)),      // a request still here at cleanup time was never answered
       };
     }
 
     async function warn(c, st, boundary, deleteAt, found) {
       const t = now();
-      const some = found.digests.length + found.raw.length > 0;
-      st.warn = { boundary, at: t, deleteAt, digests: found.digests.length, raw: found.raw.length };
+      const some = found.digests.length + found.raw.length + found.replies.length > 0;
+      st.warn = { boundary, at: t, deleteAt, digests: found.digests.length, raw: found.raw.length, replies: found.replies.length };
       await save(st);
       if (!some) return;
-      const what = describe(found.digests.length, found.raw.length);
+      const what = describe(found.digests.length, found.raw.length, found.replies.length);
       await dropNotice('cleanup-done', 'cleanup-error');
       await setNotice({ id: 'cleanup-warning', kind: 'warning', at: t, deleteAt, digests: found.digests.length, raw: found.raw.length, text: `Your feed is deleted at ${clock(deleteAt)}: ${what}.` });
       try {
@@ -87,25 +91,27 @@
       let found;
       try { found = await targets(c, boundary, st.warn.at); }
       catch (e) { return fail(st, boundary, `Obsidian is not reachable (${String(e && e.message || e)})`); }
-      let failed = 0, digests = 0, raw = 0;
-      for (const [list, dir] of [[found.digests, c.folder], [found.raw, `${c.folder}/raw`]]) {
-        for (const name of list) {
+      let failed = 0;
+      const done = { digests: 0, raw: 0, replies: 0, requests: 0 };
+      for (const [kind, dir] of [['digests', c.folder], ['raw', `${c.folder}/raw`], ['replies', `${c.folder}/replies`], ['requests', `${c.folder}/requests`]]) {
+        for (const name of found[kind]) {
           try {
             const r = await c.api.remove(`${dir}/${name}`);
-            if (r.ok || r.status === 404) { if (dir === c.folder) digests++; else raw++; } else failed++;
+            if (r.ok || r.status === 404) done[kind]++; else failed++;
           } catch (e) { failed++; }
         }
       }
+      const { digests, raw, replies } = done;
       if (failed) return fail(st, boundary, `${plural(failed, 'feed file', 'feed files')} could not be deleted`);
       const kept = st.kept && st.kept.boundary === boundary ? st.kept.files.length : 0;
       st.cleanedThrough = boundary;
-      st.last = { at: t, boundary, digests, raw, kept, error: null };
+      st.last = { at: t, boundary, digests, raw, replies, kept, error: null };
       await save(st);
       await dropNotice('cleanup-warning', 'cleanup-error');
-      if (digests + raw) {
-        await setNotice({ id: 'cleanup-done', kind: 'done', at: t, text: `Feed cleaned at ${clock(t)}: deleted ${describe(digests, raw)}.` + (kept ? ` ${plural(kept, 'digest is', 'digests are')} kept in ${c.archive}.` : '') });
+      if (digests + raw + replies) {
+        await setNotice({ id: 'cleanup-done', kind: 'done', at: t, text: `Feed cleaned at ${clock(t)}: deleted ${describe(digests, raw, replies)}.` + (kept ? ` ${plural(kept, 'digest is', 'digests are')} kept in ${c.archive}.` : '') });
       }
-      return { next: boundaryAfter(t, c.hour, c.minute) - c.warnMin * MIN, cleaned: { digests, raw } };
+      return { next: boundaryAfter(t, c.hour, c.minute) - c.warnMin * MIN, cleaned: { digests, raw, replies } };
     }
 
     async function fail(st, boundary, why) {

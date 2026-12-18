@@ -49,7 +49,8 @@ const extra = L.buildNote(fx[0], { frontmatter: '\nstatus: unread\nrating:  \n\n
 ok(extra.md.includes('date: 2026-10-12\nstatus: unread\nrating:\n---'), 'extra frontmatter lines land in the header, trimmed');
 ok(extra.md.includes('· **Views:** 980,123\n\n> [!tip] Mine\n\n## My notes\n\n## Post\n'), 'extra text sits between the header lines and the post');
 ok(L.buildNote(fx[0], {}).md === first.md && L.buildNote(fx[0], { frontmatter: '  ', block: '\n' }).md === first.md, 'empty extras change nothing');
-ok(L.classify('kafka redis sharding latency') === 'topic/system-design' && L.classify('zzz') === 'topic/general', 'topics come from keywords, with a general fallback');
+ok(L.classify('kafka redis sharding latency') === 'system-design' && L.classify('zzz') === 'general', 'topics come from keywords, with a general fallback');
+ok(/tags: \[bookmark, area\/ai\]/.test(L.buildNote(fx[0], { tagPrefix: 'area' }).md) && /tags: \[bookmark, area\/general\]/.test(L.placeholderNote('2109297685392175488', { tagPrefix: 'area' }).md), 'the topic tag prefix is a setting');
 const ph = L.placeholderNote('2109297685392175488');
 ok(/capture: pending/.test(ph.md) && /^\d{4}-\d\d-\d\d i - pending 2109297685392175488\.md$/.test(ph.filename), 'placeholder note');
 

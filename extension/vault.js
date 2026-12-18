@@ -6,6 +6,8 @@
 
   const DIGEST_RE = /^Digest (\d{4})-(\d\d)-(\d\d) (\d\d)(\d\d)\.md$/;
   const RAW_RE = /^(\d{4})-(\d\d)-(\d\d)-(\d\d)\.jsonl$/;
+  // Reply options written on request: "<post id> YYYY-MM-DD HHMMSS.json"
+  const REPLY_RE = /^(\d+) (\d{4})-(\d\d)-(\d\d) (\d\d)(\d\d)(\d\d)\.json$/;
   const NAME_RE = /^(\d{4}-\d\d-\d\d) (\S+) - (.*)\.md$/;
   const DAY = 86400e3;
 
@@ -17,7 +19,9 @@
     let m = DIGEST_RE.exec(name);
     if (m) return new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).getTime();
     m = RAW_RE.exec(name);
-    return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4]).getTime() : null;
+    if (m) return new Date(+m[1], m[2] - 1, +m[3], +m[4]).getTime();
+    m = REPLY_RE.exec(name);
+    return m ? new Date(+m[2], m[3] - 1, +m[4], +m[5], +m[6], +m[7]).getTime() : null;
   }
 
   function client({ baseUrl, apiKey, fetchFn }) {
@@ -71,7 +75,9 @@
 
   // Compact rows, small enough to cache in chrome.storage:
   // f file, c created (ms), d post date, h handle, a author, u url, t topic, s snippet, p pending, k curated
-  function toRows(result, folder) {
+  function toRows(result, folder, prefix = 'topic') {
+    // The topic tag: the prefix from Settings, or one of the two that earlier versions wrote.
+    const prefixes = [...new Set([prefix, 'topic', 'domain'])].map(x => x + '/');
     const pre = folder + '/';
     const rows = [];
     for (const x of result || []) {
@@ -82,8 +88,7 @@
       const m = fm && typeof fm === 'object' ? fm : {};
       const n = parseName(f);
       const tags = Array.isArray(m.tags) ? m.tags.map(String) : [];
-      // "domain/" is the tag prefix that early versions wrote.
-      const tag = tags.find(t => /^(topic|domain)\//.test(t)) || 'topic/general';
+      const tag = tags.find(t => prefixes.some(x => t.startsWith(x))) || 'topic/general';
       const topic = tag.slice(tag.indexOf('/') + 1);
       const date = /^\d{4}-\d\d-\d\d/.test(String(m.date || '')) ? String(m.date).slice(0, 10) : n.date;
       rows.push({
@@ -94,7 +99,7 @@
     return rows;
   }
 
-  async function fetchIndex(api, folder) { return toRows(await api.search(indexQuery(folder)), folder); }
+  async function fetchIndex(api, folder, prefix) { return toRows(await api.search(indexQuery(folder)), folder, prefix); }
 
   const top = (counts, n) => Object.entries(counts).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, n);
 
@@ -150,18 +155,63 @@
 
   // ---- feed ----
 
+  // One line of a raw feed file, back into a post. null for anything that is not a logged post.
+  function parsePost(line) {
+    let r;
+    try { r = JSON.parse(line); } catch (e) { return null; }
+    if (!r || !/^\d+$/.test(String(r.id)) || !r.handle) return null;
+    const q = r.quoted && r.quoted.handle ? { handle: String(r.quoted.handle), text: String(r.quoted.text || ''), url: String(r.quoted.url || '') } : null;
+    const num = v => (typeof v === 'number' ? v : null);
+    return {
+      id: String(r.id), handle: String(r.handle), name: String(r.name || r.handle), url: String(r.url || `https://x.com/${r.handle}/status/${r.id}`),
+      text: String(r.text || ''), iso: String(r.iso || ''), seenAt: Date.parse(r.seenAt) || 0,
+      likes: num(r.likes), reposts: num(r.retweets), replies: num(r.replies), views: num(r.views), followers: num(r.followers),
+      following: !!r.following, replyTo: r.inReplyToHandle ? String(r.inReplyToHandle) : null, repostedBy: r.retweetedBy ? String(r.retweetedBy) : null, quoted: q,
+    };
+  }
+
+  // The feed folder: digests, raw hour files, every logged post (newest first, once each), posts per
+  // hour of today, and which posts have reply options written for them.
   async function fetchFeed(api, folder, now) {
-    const [names, rawNames] = await Promise.all([api.list(folder), api.list(`${folder}/raw`)]);
+    const [names, rawNames, replyNames] = await Promise.all([api.list(folder), api.list(`${folder}/raw`), api.list(`${folder}/replies`)]);
     const digests = names.filter(n => DIGEST_RE.test(n)).map(n => ({ name: n, at: fileTime(n) })).sort((a, b) => b.at - a.at);
     const raw = rawNames.filter(n => RAW_RE.test(n)).map(n => ({ name: n, at: fileTime(n) })).sort((a, b) => a.at - b.at);
     const today = dayKey(now);
     const hours = new Array(24).fill(0);
-    await Promise.all(raw.filter(r => dayKey(r.at) === today).map(async r => {
-      const text = await api.read(`${folder}/raw/${r.name}`);
-      hours[new Date(r.at).getHours()] = text.split('\n').filter(Boolean).length;
+    const byId = new Map();
+    await Promise.all(raw.map(async r => {
+      const lines = (await api.read(`${folder}/raw/${r.name}`)).split('\n').filter(Boolean);
+      if (dayKey(r.at) === today) hours[new Date(r.at).getHours()] = lines.length;
+      for (const line of lines) {
+        const p = parsePost(line);
+        if (p && (!byId.has(p.id) || byId.get(p.id).seenAt < p.seenAt)) byId.set(p.id, p);
+      }
     }));
-    return { digests, raw, hours, today: hours.reduce((a, b) => a + b, 0) };
+    const replies = {};
+    for (const n of replyNames) {
+      const m = REPLY_RE.exec(n);
+      if (m) (replies[m[1]] = replies[m[1]] || []).push(n);
+    }
+    for (const id in replies) replies[id].sort();
+    return { digests, raw, hours, today: hours.reduce((a, b) => a + b, 0), posts: [...byId.values()].sort((a, b) => b.seenAt - a.seenAt), replies };
   }
+
+  // Reply options for one post, oldest set first. files: names from fetchFeed().replies[id].
+  async function readReplies(api, folder, files) {
+    const out = [];
+    for (const name of files || []) {
+      try {
+        const j = JSON.parse(await api.read(`${folder}/replies/${name}`));
+        for (const o of j.options || []) if (o && o.text) out.push({ label: String(o.angle || ''), text: String(o.text), at: fileTime(name), action: j.action === 'quote' ? 'quote' : 'reply' });
+        if (j.error) out.push({ error: String(j.error), at: fileTime(name) });
+      } catch (e) { }
+    }
+    return out;
+  }
+
+  const pad2 = n => String(n).padStart(2, '0');
+  const stamp = ms => { const d = new Date(ms); return `${dayKey(ms)} ${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}`; };
+  const replyFile = (id, ms) => `${id} ${stamp(ms)}.json`;
 
   const xUrl = u => { try { const p = new URL(u); return p.protocol === 'https:' && /^(x|twitter)\.com$/.test(p.hostname) ? p.href : null; } catch (e) { return null; } };
 
@@ -183,14 +233,19 @@
         const lines = blk.split('\n');
         const h = /^(\d+)\. (.+?) · @(\w+) · (.+) ago$/.exec(lines[0].trim());
         if (!h) continue;
-        const p = { n: +h[1], action: /Quote/.test(h[2]) ? 'quote' : 'reply', handle: h[3], age: h[4], meta: [], text: '', quoted: null, stats: '', why: '', draft: '', actUrl: null, postUrl: null };
+        const p = { n: +h[1], action: /Quote/.test(h[2]) ? 'quote' : 'reply', handle: h[3], age: h[4], meta: [], text: '', quoted: null, stats: '', why: '', draft: '', drafts: [], actUrl: null, postUrl: null };
         const text = [], quoted = [];
-        let inDraft = false, q = null;
-        const draft = [];
+        let inDraft = false, q = null, label = '';
+        let draft = [];
         for (const ln of lines.slice(1)) {
-          if (inDraft) { if (ln.startsWith('```')) inDraft = false; else draft.push(ln); continue; }
+          if (inDraft) {
+            if (ln.startsWith('```')) { inDraft = false; if (draft.join('').trim()) p.drafts.push({ label, text: draft.join('\n').trim() }); draft = []; label = ''; } else draft.push(ln);
+            continue;
+          }
           if (ln.startsWith('```')) { inDraft = true; continue; }
           let m;
+          // "**Draft reply:**", "**Draft reply · sharp question:**", "**Option 2 · counterpoint:**"
+          if ((m = /^\*\*(?:Draft (?:reply|quote post)|Option \d+)(?: · (.+?))?:\*\*$/.exec(ln))) { label = m[1] || ''; continue; }
           if ((m = /^\*([^*].*)\*$/.exec(ln)) && !p.meta.length && !text.length) p.meta = m[1].split(' · ').filter(x => !/^\? followers$/.test(x));
           else if ((m = /^> \*\*@(\w+):\*\*$/.exec(ln))) q = m[1];
           else if (ln.startsWith('> > ') || ln === '> >') quoted.push(ln.slice(4));
@@ -201,7 +256,7 @@
         }
         p.text = text.join('\n').trim();
         if (q) p.quoted = { handle: q, text: quoted.join('\n').trim() };
-        p.draft = draft.join('\n').trim();
+        p.draft = p.drafts.length ? p.drafts[0].text : '';
         group.picks.push(p);
         out.picks++;
       }
@@ -210,6 +265,6 @@
     return out;
   }
 
-  root.__XBM2OBS_VAULT = { DIGEST_RE, RAW_RE, fileTime, dayKey, client, indexQuery, parseName, toRows, fetchIndex, summarize, calendar, fetchFeed, parseDigest, xUrl };
+  root.__XBM2OBS_VAULT = { DIGEST_RE, RAW_RE, REPLY_RE, fileTime, dayKey, parsePost, readReplies, replyFile, client, indexQuery, parseName, toRows, fetchIndex, summarize, calendar, fetchFeed, parseDigest, xUrl };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.__XBM2OBS_VAULT;
 })();

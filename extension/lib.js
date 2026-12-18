@@ -4,35 +4,35 @@
   const root = typeof globalThis !== 'undefined' ? globalThis : self;
 
   const TOPICS = [
-    ['topic/web3', 'crypto bitcoin ethereum solana nft defi wallet blockchain web3 airdrop onchain memecoin'],
-    ['topic/security', 'security vulnerab exploit cve pentest hacker hacking xss csrf ssrf oauth jwt encrypt tls waf ' +
+    ['web3', 'crypto bitcoin ethereum solana nft defi wallet blockchain web3 airdrop onchain memecoin'],
+    ['security', 'security vulnerab exploit cve pentest hacker hacking xss csrf ssrf oauth jwt encrypt tls waf ' +
       'bug bounty malware phishing breach ransomware firewall zero-day infosec'],
-    ['topic/ai', 'ai llm gpt chatgpt claude anthropic openai agent agentic prompt model ml neural diffusion ' +
+    ['ai', 'ai llm gpt chatgpt claude anthropic openai agent agentic prompt model ml neural diffusion ' +
       'midjourney cursor copilot rag embedding transformer gemini deepseek sora inference fine-tune ' +
       'machine learning deep learning mcp veo nano banana'],
-    ['topic/system-design', 'system design scalab latency throughput microservice kafka message queue caching redis ' +
+    ['system-design', 'system design scalab latency throughput microservice kafka message queue caching redis ' +
       'load balanc sharding distributed architecture api design consistency replication'],
-    ['topic/cloud', 'aws azure gcp kubernetes k8s terraform serverless lambda s3 devops ci/cd cloudflare docker container'],
-    ['topic/networking', 'tcp udp http dns bgp packet proxy cdn socket ip address vpn latency routing'],
-    ['topic/embedded', 'embedded microcontroller arduino 8051 firmware rtos stm32 raspberry pi verilog fpga'],
-    ['topic/career', 'job hiring interview resume career salary offer letter internship recruiter promotion fresher ' +
+    ['cloud', 'aws azure gcp kubernetes k8s terraform serverless lambda s3 devops ci/cd cloudflare docker container'],
+    ['networking', 'tcp udp http dns bgp packet proxy cdn socket ip address vpn latency routing'],
+    ['embedded', 'embedded microcontroller arduino 8051 firmware rtos stm32 raspberry pi verilog fpga'],
+    ['career', 'job hiring interview resume career salary offer letter internship recruiter promotion fresher ' +
       'placement faang layoff notice period appraisal switch company work experience cv referral'],
-    ['topic/programming', 'code coding python javascript typescript rust golang java c++ git algorithm leetcode dsa ' +
+    ['programming', 'code coding python javascript typescript rust golang java c++ git algorithm leetcode dsa ' +
       'compiler function library framework react nextjs linux bash regex api sql debugging ' +
       'open source repo github programmer developer software engineer'],
-    ['topic/finance', 'stock market invest money tax rupee portfolio mutual fund sensex nifty economy bank loan ' +
+    ['finance', 'stock market invest money tax rupee portfolio mutual fund sensex nifty economy bank loan ' +
       'emi insurance wealth income savings inflation revenue arr valuation funding'],
-    ['topic/design', 'design ui ux figma typography font colour color landing page animation branding logo css'],
-    ['topic/sports', 'cricket football match ipl olympic tennis chess world cup player batting bowler goal fifa nba'],
-    ['topic/india', 'india indian delhi mumbai bangalore bengaluru modi upi bharat hyderabad pune chennai'],
-    ['topic/motivation', 'motivat discipline mindset habit success hustle grind lesson advice consistency failure ' +
+    ['design', 'design ui ux figma typography font colour color landing page animation branding logo css'],
+    ['sports', 'cricket football match ipl olympic tennis chess world cup player batting bowler goal fifa nba'],
+    ['india', 'india indian delhi mumbai bangalore bengaluru modi upi bharat hyderabad pune chennai'],
+    ['motivation', 'motivat discipline mindset habit success hustle grind lesson advice consistency failure ' +
       'hard work focus growth journey never give up'],
-    ['topic/deals', 'deal discount coupon sale loot offer price cashback lowest price'],
+    ['deals', 'deal discount coupon sale loot offer price cashback lowest price'],
   ];
 
   function classify(text) {
     const t = ' ' + text.toLowerCase().replace(/\s+/g, ' ') + ' ';
-    let best = 'topic/general', score = 0;
+    let best = 'general', score = 0;
     for (const [name, kws] of TOPICS) {
       let s = 0;
       for (const kw of kws.split(' ')) if (t.includes(kw)) s++;
@@ -67,8 +67,11 @@
     return lines;
   }
 
-  // extra: { frontmatter, block } from Settings. frontmatter lines go into the YAML header,
-  // block is Markdown placed between the header lines and the post.
+  // The tag that carries the topic, e.g. "topic/ai". The prefix is a setting.
+  const topicTag = (topic, extra) => `${String((extra && extra.tagPrefix) || 'topic').replace(/[^\w-]/g, '') || 'topic'}/${topic}`;
+
+  // extra: { frontmatter, block, tagPrefix } from Settings. frontmatter lines go into the YAML
+  // header, block is Markdown placed between the header lines and the post.
   function buildNote(t, extra = {}) {
     const handle = t.handle || 'i';
     const name = t.name || handle;
@@ -81,7 +84,7 @@
       snippet = (kinds.has('video') || kinds.has('animated_gif')) ? 'video only' : 'image only';
     }
     const fm = [
-      '---', 'type: bookmark', `tags: [bookmark, ${topic}]`, 'source: X',
+      '---', 'type: bookmark', `tags: [bookmark, ${topicTag(topic, extra)}]`, 'source: X',
       `author: "${yamlStr(name)}"`, `handle: "@${handle}"`, `url: ${t.url}`, `date: ${t.date}`,
       ...extraLines(extra.frontmatter), '---', '', `# @${handle}: ${snippet}`, '',
     ];
@@ -273,11 +276,11 @@
     for (const k in node) if (!(skip && SKIP_KEYS.has(k))) walk(node[k], cb, skip, depth + 1);
   }
 
-  function placeholderNote(id) {
+  function placeholderNote(id, extra = {}) {
     const { date } = idDate(id);
     const url = `https://x.com/i/status/${id}`;
-    const md = ['---', 'type: bookmark', 'tags: [bookmark, topic/general]', 'source: X', 'author: ""', 'handle: ""',
-      `url: ${url}`, `date: ${date}`, 'capture: pending', '---', '',
+    const md = ['---', 'type: bookmark', `tags: [bookmark, ${topicTag('general', extra)}]`, 'source: X', 'author: ""', 'handle: ""',
+      `url: ${url}`, `date: ${date}`, ...extraLines(extra.frontmatter), 'capture: pending', '---', '',
       `# Bookmark ${id} (pending)`, '',
       '> [!warning] Capture pending',
       '> You bookmarked this, but the text of the post was not on the page yet. It fills in the next time',
@@ -287,6 +290,6 @@
 
   const opOf = url => { const m = String(url).match(/\/graphql\/[^/]+\/([^/?]+)/); return m ? m[1] : 'unknown'; };
 
-  root.__XBM2OBS_LIB = { classify, sanitize, splitlines, buildNote, placeholderNote, tweetFromNode, walk, opOf, idDate, promotedIds, feedTweets, followerCount, followerDiag, extraLines, TOPICS };
+  root.__XBM2OBS_LIB = { classify, sanitize, splitlines, buildNote, placeholderNote, tweetFromNode, walk, opOf, idDate, promotedIds, feedTweets, followerCount, followerDiag, extraLines, topicTag, TOPICS };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.__XBM2OBS_LIB;
 })();

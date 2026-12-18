@@ -10,3 +10,9 @@ digest/state.json
 digest/*.log
 digest/scheduler.out
 digest/scheduler.err
+
+# your own starting settings for the extension (optional)
+extension/defaults.local.json
+
+# local helper scripts
+.local/

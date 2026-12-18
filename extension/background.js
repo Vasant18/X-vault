@@ -1,7 +1,20 @@
 importScripts('lib.js', 'sync.js', 'author.js', 'feed.js', 'vault.js', 'cleanup.js');
 
+// An optional defaults.local.json next to the manifest holds settings to start with (folder names,
+// note extras). It only fills what is not set yet, so it never overrides a choice made in Settings.
+async function seedLocalDefaults() {
+  try {
+    const wanted = await (await fetch(chrome.runtime.getURL('defaults.local.json'))).json();
+    const have = await chrome.storage.local.get(Object.keys(wanted));
+    const missing = Object.fromEntries(Object.entries(wanted).filter(([k]) => have[k] === undefined));
+    if (Object.keys(missing).length) await chrome.storage.local.set(missing);
+  } catch (e) { }      // no such file: nothing to seed
+}
+// Every read of the settings waits for this, so nothing is written to a default folder first.
+const seeded = seedLocalDefaults();
+
 const storage = {
-  get: keys => chrome.storage.local.get(keys),
+  get: async keys => { await seeded; return chrome.storage.local.get(keys); },
   set: obj => chrome.storage.local.set(obj),
 };
 // separate key: sync.js rewrites "log" from its own copy, which would drop author entries
@@ -98,7 +111,7 @@ async function badge() {
 // request). A new install or a new Chrome profile then never saves a post twice.
 let adopting = null;
 async function adoptVault() {
-  const c = await chrome.storage.local.get(['apiKey', 'baseUrl', 'folder', 'adoptedFrom']);
+  const c = await storage.get(['apiKey', 'baseUrl', 'folder', 'adoptedFrom']);
   if (!c.apiKey) return false;
   const folder = c.folder || 'X Bookmarks';
   const where = `${c.baseUrl || 'http://127.0.0.1:27123'}|${folder}`;
@@ -116,6 +129,7 @@ const ensureAdopted = () => (adopting = adopting || adoptVault().finally(() => {
 async function run(items) { await ensureAdopted(); const r = await sync.submit(items); await badge(); return r; }
 
 chrome.runtime.onInstalled.addListener(async () => {
+  await seeded;
   const { known } = await chrome.storage.local.get('known');
   if (!known) await chrome.storage.local.set({ known: [], pending: {}, queue: [], log: [] });
   chrome.alarms.create('retry', { periodInMinutes: 5 });
@@ -162,7 +176,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   }
   else if (msg.kind === 'status') {
     Promise.all([
-      chrome.storage.local.get(['queue', 'known', 'pending', 'log', 'authorLog', 'apiKey', 'baseUrl', 'folder', 'notices']),
+      storage.get(['queue', 'known', 'pending', 'log', 'authorLog', 'apiKey', 'baseUrl', 'folder', 'notices']),
       author.stats(),
       feed.status(),
       cleanup.status(),

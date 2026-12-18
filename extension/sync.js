@@ -7,10 +7,10 @@
     let busy = Promise.resolve();
 
     async function cfg() {
-      const c = await storage.get(['baseUrl', 'apiKey', 'folder', 'noteFrontmatter', 'noteBlock']);
+      const c = await storage.get(['baseUrl', 'apiKey', 'folder', 'noteFrontmatter', 'noteBlock', 'tagPrefix']);
       return {
         baseUrl: (c.baseUrl || 'http://127.0.0.1:27123').replace(/\/+$/, ''), apiKey: c.apiKey || '', folder: c.folder || 'X Bookmarks',
-        extra: { frontmatter: c.noteFrontmatter || '', block: c.noteBlock || '' },
+        extra: { frontmatter: c.noteFrontmatter || '', block: c.noteBlock || '', tagPrefix: c.tagPrefix || 'topic' },
       };
     }
     async function state() {
@@ -44,7 +44,7 @@
       if (st.known.has(id) && !isPending) return 'skip';
       if (!tweet || !(tweet.text || (tweet.media && tweet.media.length) || tweet.quoted)) {
         if (isPending) return 'skip';
-        const ph = L.placeholderNote(id);
+        const ph = L.placeholderNote(id, c.extra);
         const name = await freeName(c, ph.filename, id);
         const r = await api(c, 'PUT', `${c.folder}/${name}`, ph.md);
         if (!r.ok) throw new Error(`write ${r.status}`);

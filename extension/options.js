@@ -13,7 +13,7 @@ chrome.storage.local.get(['uiTheme', 'uiAccent']).then(u => {
   document.documentElement.style.setProperty('--accent', ACCENTS[u.uiAccent] || ACCENTS.blue);
 });
 
-chrome.storage.local.get(['baseUrl', 'apiKey', 'folder', 'noteFrontmatter', 'noteBlock', 'authors', 'authorFolder',
+chrome.storage.local.get(['baseUrl', 'apiKey', 'folder', 'noteFrontmatter', 'noteBlock', 'tagPrefix', 'authors', 'authorFolder',
   'feedEnabled', 'feedRefresh', 'feedEvery', 'feedQuietStart', 'feedQuietEnd', 'feedFolder',
   'cleanupEnabled', 'cleanupHour', 'cleanupMinute', 'cleanupWarnMin', 'archiveFolder']).then(c => {
   $('baseUrl').value = c.baseUrl || 'http://127.0.0.1:27123';
@@ -21,6 +21,7 @@ chrome.storage.local.get(['baseUrl', 'apiKey', 'folder', 'noteFrontmatter', 'not
   $('folder').value = c.folder || 'X Bookmarks';
   $('noteFrontmatter').value = c.noteFrontmatter || '';
   $('noteBlock').value = c.noteBlock || '';
+  $('tagPrefix').value = c.tagPrefix || 'topic';
   $('authors').value = (c.authors || []).join('\n');
   $('authorFolder').value = c.authorFolder || 'X Authors';
   $('feedEnabled').checked = !!c.feedEnabled;
@@ -45,6 +46,7 @@ $('save').onclick = async () => {
     folder: $('folder').value.trim() || 'X Bookmarks',
     noteFrontmatter: $('noteFrontmatter').value,
     noteBlock: $('noteBlock').value,
+    tagPrefix: $('tagPrefix').value.trim().replace(/[^\w-]/g, '') || 'topic',
     authors,
     authorFolder: $('authorFolder').value.trim() || 'X Authors',
     feedEnabled: $('feedEnabled').checked,
