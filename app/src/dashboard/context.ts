@@ -4,8 +4,8 @@ import type { Store } from "@/lib/store";
 
 export type Page = "overview" | "bookmarks" | "topics" | "replies" | "settings";
 
-/** What the side panel shows: a reply pick or a bookmark. */
-export type Selection = { kind: "pick"; id: string } | { kind: "bookmark"; file: string } | null;
+/** What the side panel shows: a post to reply to (by its id on X) or a bookmark. */
+export type Selection = { kind: "post"; id: string } | { kind: "bookmark"; file: string } | null;
 
 export type BookmarkView = BookmarkFilter & { day: string };
 

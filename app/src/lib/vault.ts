@@ -6,6 +6,31 @@ import "../../../extension/vault.js";
 /** One bookmark note. f file, c created (ms), d post date, h handle, a author, u url, t topic, s snippet, p pending, k curated. */
 export type Row = { f: string; c: number; d: string; h: string; a: string; u: string; t: string; s: string; p: number; k: number };
 
+export type Draft = { label: string; text: string };
+
+/** One post logged from the Home timeline. */
+export type FeedPost = {
+  id: string;
+  handle: string;
+  name: string;
+  url: string;
+  text: string;
+  iso: string;
+  seenAt: number;
+  likes: number | null;
+  reposts: number | null;
+  replies: number | null;
+  views: number | null;
+  followers: number | null;
+  following: boolean;
+  replyTo: string | null;
+  repostedBy: string | null;
+  quoted: { handle: string; text: string; url: string } | null;
+};
+
+/** One entry of a reply-options file: a draft, or the reason there is none. */
+export type ReplyEntry = { label?: string; text?: string; action?: "reply" | "quote"; error?: string; at: number | null };
+
 export type Pick = {
   n: number;
   action: "reply" | "quote";
@@ -17,18 +42,30 @@ export type Pick = {
   stats: string;
   why: string;
   draft: string;
+  drafts: Draft[];
   actUrl: string | null;
   postUrl: string | null;
 };
 
 export type Digest = { created: string | null; summary: string; themes: string[]; groups: { title: string; picks: Pick[] }[]; picks: number };
 
-export type Feed = { digests: { name: string; at: number }[]; raw: { name: string; at: number }[]; hours: number[]; today: number };
+export type Feed = {
+  digests: { name: string; at: number }[];
+  raw: { name: string; at: number }[];
+  hours: number[];
+  today: number;
+  posts: FeedPost[];
+  /** Post id to the reply-option files written for it. */
+  replies: Record<string, string[]>;
+};
 
 export type Api = {
   base: string;
   ping(): Promise<{ ok: boolean; authenticated: boolean }>;
+  list(folder: string): Promise<string[]>;
   read(rel: string): Promise<string>;
+  write(rel: string, body: string): Promise<void>;
+  remove(rel: string): Promise<Response>;
   open(rel: string): Promise<Response>;
 };
 
@@ -38,6 +75,7 @@ type VaultLib = {
   client(o: { baseUrl: string; apiKey: string; fetchFn: typeof fetch }): Api;
   fetchIndex(api: Api, folder: string): Promise<Row[]>;
   fetchFeed(api: Api, folder: string, now: number): Promise<Feed>;
+  readReplies(api: Api, folder: string, files: string[]): Promise<ReplyEntry[]>;
   parseDigest(md: string): Digest;
   calendar(counts: Record<string, number>, now: number, year: number | null): { weeks: CalendarDay[][]; max: number; total: number };
   dayKey(ms: number): string;

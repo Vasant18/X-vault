@@ -2,7 +2,7 @@
 // behaviour, entrance timing) follows ObsidianUI's Analytics Dashboard block; the pages and
 // the panel are this extension's own.
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { replyPicks, topicCards } from "@/lib/model";
+import { findTarget, replyPicks, topicCards } from "@/lib/model";
 import { ACCENTS, CONN_TEXT, useStore } from "@/lib/store";
 import { HomeIcon, LayersIcon, MessageIcon, PanelIcon, SettingsIcon } from "@/obsidianui/icons";
 import { DashContext, type BookmarkView, type Page, type Selection } from "./context";
@@ -150,7 +150,7 @@ export function App() {
 
   // On a wide window the Replies page opens with the first draft already in the panel.
   useEffect(() => {
-    if (page === "replies" && !selection && picks.length && width !== null && width > OVERLAY_WIDTH) select({ kind: "pick", id: picks[0].id });
+    if (page === "replies" && !selection && picks.length && width !== null && width > OVERLAY_WIDTH) select({ kind: "post", id: picks[0].postId });
   }, [page, selection, picks, width, select]);
 
   const setBookmarks = useCallback((change: Partial<BookmarkView>) => setBookmarkView((b) => ({ ...b, ...change })), []);
@@ -175,9 +175,10 @@ export function App() {
     [store, picks, topics, uid, page, navigate, selection, select, bookmarks, showBookmarks, setBookmarks, toast],
   );
 
-  const shownPick = shown?.kind === "pick" ? picks.find((p) => p.id === shown.id) : undefined;
+  const posts = store.feed?.posts;
+  const shownTarget = useMemo(() => (shown?.kind === "post" ? (findTarget(shown.id, picks, posts ?? []) ?? undefined) : undefined), [shown, picks, posts]);
   const shownRow = shown?.kind === "bookmark" ? store.rows.find((r) => r.f === shown.file) : undefined;
-  const hasPanel = Boolean(shownPick || shownRow);
+  const hasPanel = Boolean(shownTarget || shownRow);
 
   const activeIndex = NAV.findIndex((item) => item.page === page);
   const title = NAV[activeIndex]?.label ?? "";
@@ -308,7 +309,7 @@ export function App() {
             </div>
           </main>
 
-          {hasPanel && <Details pick={shownPick} row={shownRow} phase={phase} open={panelOpen} visible={detailsVisible} panelRef={panelRef} hideRef={hideRef} onHide={hideDetails} />}
+          {hasPanel && <Details target={shownTarget} row={shownRow} phase={phase} open={panelOpen} visible={detailsVisible} panelRef={panelRef} hideRef={hideRef} onHide={hideDetails} />}
           <button
             type="button"
             className="scrim"

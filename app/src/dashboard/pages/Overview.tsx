@@ -97,7 +97,7 @@ export function OverviewPage() {
         {top.length ? (
           <ul className="pr-list">
             {top.map((p) => (
-              <PickRow key={p.id} pick={p} selected={selection?.kind === "pick" && selection.id === p.id} onOpen={() => select({ kind: "pick", id: p.id })} />
+              <PickRow key={p.id} pick={p} selected={selection?.kind === "post" && selection.id === p.postId} onOpen={() => select({ kind: "post", id: p.postId })} />
             ))}
           </ul>
         ) : (

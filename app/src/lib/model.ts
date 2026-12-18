@@ -1,5 +1,5 @@
 // Turns bookmark rows and feed digests into what the dashboard shows. Pure: no DOM, no chrome.*.
-import type { Digest, Pick, Row } from "./vault";
+import type { Digest, Draft, FeedPost, Pick, Row } from "./vault";
 
 export type RangeId = "week" | "month" | "year";
 export const RANGES: { id: RangeId; label: string }[] = [
@@ -167,7 +167,10 @@ export function topicCards(rows: Row[], now: number): TopicCard[] {
 export type Priority = "now" | "today" | "optional";
 export const PRIORITY_LABEL: Record<Priority, string> = { now: "Reply now", today: "Worth it today", optional: "Optional" };
 
-export type ReplyPick = Pick & { id: string; priority: Priority; digest: string; digestAt: number };
+/** postId: the post on X, or the pick's own id when the digest note has no link. */
+export type ReplyPick = Pick & { id: string; postId: string; priority: Priority; digest: string; digestAt: number };
+
+export const postIdOf = (url: string | null) => (/\/status\/(\d+)/.exec(url ?? "") ?? [])[1] ?? "";
 
 const priorityOf = (title: string): Priority => (/next hour/i.test(title) ? "now" : /today/i.test(title) ? "today" : "optional");
 
@@ -178,7 +181,7 @@ export function replyPicks(digests: { name: string; at: number; data: Digest }[]
     .sort((a, b) => b.at - a.at)
     .flatMap((d) =>
       d.data.groups
-        .flatMap((g) => g.picks.map((p) => ({ ...p, id: `${d.name}#${p.n}`, priority: priorityOf(g.title), digest: d.name, digestAt: d.at })))
+        .flatMap((g) => g.picks.map((p) => ({ ...p, id: `${d.name}#${p.n}`, postId: postIdOf(p.postUrl) || `${d.name}#${p.n}`, priority: priorityOf(g.title), digest: d.name, digestAt: d.at })))
         .sort((a, b) => order.indexOf(a.priority) - order.indexOf(b.priority) || a.n - b.n),
     );
 }
@@ -195,12 +198,71 @@ export const firstLine = (text: string, max = 110) => {
   return line.length > max ? `${line.slice(0, max - 1).trimEnd()}…` : line;
 };
 
-/** The X compose link of a pick with the (possibly edited) draft in it. */
-export function composeUrl(pick: Pick, draft: string) {
-  if (!pick.actUrl) return null;
-  const u = new URL(pick.actUrl);
-  u.searchParams.set("text", draft);
+/** A post the side panel can draft for: one the digest picked, one from the feed log, or both. */
+export type Target = {
+  id: string;
+  handle: string;
+  text: string;
+  quoted: { handle: string; text: string } | null;
+  url: string | null;
+  action: "reply" | "quote";
+  drafts: Draft[];
+  pick: ReplyPick | null;
+  post: FeedPost | null;
+};
+
+export function findTarget(id: string, picks: ReplyPick[], posts: FeedPost[]): Target | null {
+  const pick = picks.find((p) => p.postId === id) ?? null;
+  const post = posts.find((p) => p.id === id) ?? null;
+  if (!pick && !post) return null;
+  return {
+    id,
+    handle: pick?.handle ?? post!.handle,
+    text: post?.text || pick?.text || "",
+    quoted: post?.quoted ?? pick?.quoted ?? null,
+    url: pick?.postUrl ?? post?.url ?? null,
+    action: pick?.action ?? "reply",
+    drafts: pick?.drafts ?? [],
+    pick,
+    post,
+  };
+}
+
+/** X's own compose box with the text filled in. Nothing is posted until the person presses Post there. */
+export function composeUrl(t: Target, action: "reply" | "quote", text: string) {
+  if (!/^\d+$/.test(t.id)) {
+    if (!t.pick?.actUrl) return null;
+    const u = new URL(t.pick.actUrl);
+    u.searchParams.set("text", text);
+    return u.href;
+  }
+  const u = new URL("https://x.com/intent/tweet");
+  if (action === "reply") u.searchParams.set("in_reply_to", t.id);
+  u.searchParams.set("text", text);
+  if (action === "quote") u.searchParams.set("url", t.url ?? `https://x.com/${t.handle}/status/${t.id}`);
   return u.href;
+}
+
+export const compact = (n: number | null) => (n == null ? null : n < 1000 ? String(n) : n < 1e6 ? `${(n / 1000).toFixed(n < 1e4 ? 1 : 0).replace(/\.0$/, "")}K` : `${(n / 1e6).toFixed(1).replace(/\.0$/, "")}M`);
+
+/** When the post was written; the moment it was logged if X sent no date. */
+export const postTime = (p: FeedPost) => Date.parse(p.iso) || p.seenAt;
+
+export type FeedSort = "new" | "liked" | "replies";
+export type FeedFilter = { q: string; sort: FeedSort; following: boolean; drafted: boolean };
+
+export function filterFeed(posts: FeedPost[], f: FeedFilter, hasDrafts: (id: string) => boolean) {
+  const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
+  const list = posts.filter((p) => {
+    if (f.following && !p.following) return false;
+    if (f.drafted && !hasDrafts(p.id)) return false;
+    if (!words.length) return true;
+    const hay = `@${p.handle} ${p.name} ${p.text} ${p.quoted?.text ?? ""}`.toLowerCase();
+    return words.every((w) => hay.includes(w));
+  });
+  if (f.sort === "liked") return list.sort((a, b) => (b.likes ?? -1) - (a.likes ?? -1));
+  if (f.sort === "replies") return list.sort((a, b) => (b.replies ?? -1) - (a.replies ?? -1));
+  return list.sort((a, b) => postTime(b) - postTime(a));
 }
 
 export type BookmarkFilter = { q: string; topic: string; sort: "saved" | "posted" | "author" };
