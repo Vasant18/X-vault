@@ -56,11 +56,13 @@
       if (notices.some(x => ids.includes(x.id))) await storage.set({ notices: notices.filter(x => !ids.includes(x.id)) });
     }
 
-    // What a cleanup at `boundary` deletes: every digest up to it, and raw hours old enough for the digest job to be done with.
-    async function targets(c, boundary) {
+    // What a cleanup at `boundary` deletes: the digests up to `cutoff`, and raw hours old enough for
+    // the digest job to be done with. cutoff is the moment of the warning, so a digest that arrives
+    // after the warning was shown is never deleted by that cleanup; it goes with the next one.
+    async function targets(c, boundary, cutoff = boundary) {
       const [names, raw] = await Promise.all([c.api.list(c.folder), c.api.list(`${c.folder}/raw`)]);
       return {
-        digests: names.filter(n => V.DIGEST_RE.test(n) && V.fileTime(n) <= boundary),
+        digests: names.filter(n => V.DIGEST_RE.test(n) && V.fileTime(n) <= Math.min(boundary, cutoff)),
         raw: raw.filter(n => V.RAW_RE.test(n) && V.fileTime(n) <= boundary - RAW_GRACE),
       };
     }
@@ -83,13 +85,8 @@
     async function clean(c, st, boundary) {
       const t = now();
       let found;
-      try { found = await targets(c, boundary); }
+      try { found = await targets(c, boundary, st.warn.at); }
       catch (e) { return fail(st, boundary, `Obsidian is not reachable (${String(e && e.message || e)})`); }
-      // Files that turned up after a warning that had nothing to report get their own warning.
-      if (!st.warn.digests && !st.warn.raw && found.digests.length + found.raw.length) {
-        await warn(c, st, boundary, t + c.warnMin * MIN, found);
-        return { next: st.warn.deleteAt };
-      }
       let failed = 0, digests = 0, raw = 0;
       for (const [list, dir] of [[found.digests, c.folder], [found.raw, `${c.folder}/raw`]]) {
         for (const name of list) {

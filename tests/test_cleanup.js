@@ -128,17 +128,27 @@ const DAY18 = {
   await s.c.tick();
   ok(s.sent.length === 1 && notice(s.store, 'cleanup-warning').deleteAt === at(18, 23, 30), 'the late warning still names 23:30');
 
-  // ---- nothing to delete, then something appears ----
+  // ---- a digest that arrives after the warning ----
+  s = setup(DAY18, at(18, 23));
+  await s.c.tick();
+  s.v.files['X Feed/Digest 2026-12-18 2329.md'] = 'written one minute before the cleanup';
+  s.clock.t = at(18, 23, 30);
+  r = await s.c.tick();
+  ok(r.cleaned.digests === 2 && 'X Feed/Digest 2026-12-18 2329.md' in s.v.files, 'a digest written after the warning is not deleted by that cleanup');
+  s.clock.t = at(19, 23);
+  await s.c.tick();
+  ok(/1 digest/.test(s.sent[1].message), 'the next warning names it');
+  s.clock.t = at(19, 23, 30);
+  await s.c.tick();
+  ok(!('X Feed/Digest 2026-12-18 2329.md' in s.v.files), 'and the next cleanup deletes it');
+
   s = setup({ 'X Bookmarks/x.md': 'b' }, at(18, 23));
   await s.c.tick();
   ok(!s.sent.length && !notice(s.store, 'cleanup-warning'), 'an empty feed gets no warning');
   s.v.files['X Feed/Digest 2026-12-18 2310.md'] = 'late';
   s.clock.t = at(18, 23, 30);
   r = await s.c.tick();
-  ok(s.sent.length === 1 && !s.v.deleted.length && r.next === at(19, 0, 0), 'a digest that arrived after the silent warning is warned about, not deleted');
-  s.clock.t = at(19, 0, 0);
-  await s.c.tick();
-  ok(s.v.deleted.length === 1, 'and deleted 30 minutes later');
+  ok(!s.sent.length && !s.v.deleted.length && r.next === at(19, 23), 'a digest that arrives after a silent warning stays, with no surprise delete');
 
   // ---- settings ----
   s = setup(DAY18, at(18, 23, 40), { cleanupEnabled: false });

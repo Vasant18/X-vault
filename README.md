@@ -148,8 +148,9 @@ cents with a busy feed, and there are about 8 runs a day. Set `model` in `config
 The feed is meant to be thrown away. Every day at 23:30 the digests and logged posts are deleted.
 30 minutes before, you get a system notification and a notice in the dashboard with a
 **Keep the digests** button, which copies them to `X Feed Archive/` first. If Chrome or Obsidian is
-closed at that time, the warning and the cleanup happen when both are open again. Change the time,
-or turn it off, in Settings. Bookmarks are never deleted.
+closed at that time, the warning and the cleanup happen when both are open again. A digest that
+arrives after the warning stays until the next day. Change the time, or turn it off, in Settings.
+Bookmarks are never deleted.
 
 ## Privacy and safety
 
