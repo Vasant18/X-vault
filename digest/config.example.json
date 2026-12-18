@@ -1,0 +1,10 @@
+{
+  "obsidian_url": "http://127.0.0.1:27123",
+  "obsidian_api_key": "PASTE-THE-KEY-FROM-OBSIDIAN-LOCAL-REST-API",
+  "feed_folder": "X Feed",
+  "model": "claude-opus-5",
+  "fallback_model": "claude-opus-4-8",
+  "anthropic_api_key": "PASTE-YOUR-ANTHROPIC-API-KEY",
+  "max_picks": 10,
+  "topics": ["ai", "llm", "agent", "open source", "startup", "founder", "design", "backend", "frontend", "security", "career", "hiring", "interview", "product", "engineer"]
+}
