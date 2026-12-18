@@ -2,7 +2,7 @@
 
 **Drop 01.** Every post you bookmark on X becomes a note in your Obsidian vault, by itself.
 A dashboard shows what you saved, and an optional digest finds posts in your feed that are worth
-a reply and writes a draft for each.
+a reply and writes three drafts for each.
 
 Everything runs on your own computer. Nothing is ever posted for you.
 
@@ -16,16 +16,20 @@ Everything runs on your own computer. Nothing is ever posted for you.
 - **A dashboard.** How much you saved and when, your topics, the authors you save most, search
   across everything, and one click to open a post on X or its note in Obsidian.
 - **Reply drafts (optional).** The extension logs the posts in your Home timeline. Every 3 hours a
-  small script asks Claude which ones are worth a reply and writes a draft in your voice. You edit
-  the draft in the dashboard and open it in X's own compose box.
+  small script asks Claude which ones are worth a reply and writes three drafts for each, in your
+  voice and from different angles. Every other logged post is listed too: press **Write 3 options**
+  on any of them, or write your own. You edit the text in the dashboard and open it in X's own
+  compose box.
 - **Whole accounts (optional).** Name a few handles and every post of theirs that loads is saved,
   with threads joined into one note.
 - **A feed that cleans up after itself.** The logged posts and digests are deleted once a day. You
   get a warning first and one button to keep what you want.
 
-| Replies, with the draft in the side panel | Topics | Popup |
+| Replies, with the reply options in the side panel | Topics | Popup |
 |---|---|---|
 | ![Replies](docs/replies.png) | ![Topics](docs/topics.png) | ![Popup](docs/popup.png) |
+
+![All posts from the feed, with reply options written on request](docs/all-posts.png)
 
 The screenshots use invented accounts and posts.
 
@@ -37,6 +41,7 @@ The screenshots use invented accounts and posts.
  you click Bookmark   ──▶  extension reads X's own answer  ──▶   X Bookmarks/2026-01-05 handle - text.md
  your Home timeline   ──▶  extension logs the posts        ──▶   X Feed/raw/2026-01-05-14.jsonl
                            digest.py (every 3 h) + Claude  ──▶   X Feed/Digest 2026-01-05 1500.md
+ "Write 3 options"    ──▶  digest.py --watch + Claude      ──▶   X Feed/replies/<post id> <time>.json
                            dashboard reads the vault       ◀──   (one search request)
 ```
 
@@ -95,7 +100,8 @@ LLM agents are like interns: give them a crisp spec.
 
 The topic tag comes from a keyword list in `extension/lib.js` (`TOPICS`); edit it to fit what you
 read. To add your own fields or sections to every note, fill in **Extra frontmatter lines** and
-**Extra text in every note** under Connection and folders.
+**Extra text in every note** under Connection and folders. **Topic tag prefix** changes
+`topic/ai` to, say, `area/ai`.
 
 If Obsidian is closed, notes wait in a queue (the icon shows the count) and are written when it
 opens again.
@@ -105,7 +111,8 @@ opens again.
   by topic, and your most saved authors.
 - **Bookmarks:** search by words or `@handle`, filter by topic, open a post or its note.
 - **Topics:** one card per topic with its main authors and the last 12 months.
-- **Replies:** today's picks with their drafts (needs the digest, below).
+- **Replies:** the posts picked for you with three drafts each, and every logged post under
+  **All posts** (needs feed logging; the drafts need the digest, below).
 - **Settings:** light or dark, accent colour, feed logging, the daily cleanup.
 
 ### Save everything an account posts
@@ -122,30 +129,47 @@ people and reposts are skipped.
    cd digest
    cp config.example.json config.json     # put in the Obsidian key and your Anthropic key
    cp profile.example.md profile.md       # who you are, your topics, your voice
-   ./install-macos.sh                     # creates .venv and a job that runs every 3 hours
+   ./install-macos.sh                     # creates .venv, a job every 3 hours, and the reply writer
    ```
    On Linux: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`, then a cron
-   line such as `0 */3 * * * cd /path/to/X-vault/digest && .venv/bin/python digest.py`.
-3. Open **Replies** in the dashboard. Pick a post, edit the draft, press **Reply on X**. X opens
-   with your text filled in; you post it yourself.
+   line such as `0 */3 * * * cd /path/to/X-vault/digest && .venv/bin/python digest.py`, and keep
+   `.venv/bin/python digest.py --watch` running (a systemd user service, or a terminal).
+3. Open **Replies** in the dashboard.
+   - **Picked for you** is the digest's short list. Each post has three drafts; choose one by its
+     angle (for example "Question", "Counterpoint"), or **Write my own**.
+   - **All posts** is everything logged from your feed, with search, sorting and two filters.
+     Open any post and press **Write 3 options**. Type an instruction first if you want one
+     ("shorter", "funnier", "ask a question"). **Write 3 more** adds another set.
+   - Switch between **Reply** and **Quote**, edit the text, then press **Reply on X**. X opens
+     with your text filled in; you post it yourself.
+
+**Write 3 options** is answered by `digest.py --watch`, the reply writer the installer starts. The
+dashboard leaves a small request file in the feed folder, the writer answers in about ten seconds,
+and your Anthropic key stays in `digest/config.json`, never in the browser. If the button says the
+writer is not running, start it with `.venv/bin/python digest.py --watch`.
 
 Useful commands, from the `digest` folder:
 
 ```sh
 .venv/bin/python digest.py --dry        # show the ranked posts, call no model, write nothing
 .venv/bin/python digest.py --hours 6    # make a digest now from the last 6 hours
+.venv/bin/python digest.py --draft URL  # three reply options for one logged post, now
+.venv/bin/python digest.py --watch      # the reply writer (the installer keeps one running)
 tail digest.log                         # what each run did
-./install-macos.sh remove               # stop the job
+./install-macos.sh remove               # stop both jobs
 ```
 
 Each run sends up to 120 posts and your profile to the Anthropic API and costs real money on
 your account. As a rough guide, on the default model (`claude-opus-5`) a run is about 10 to 30
-cents with a busy feed, and there are about 8 runs a day. Set `model` in `config.json` to
+cents with a busy feed, and there are about 8 runs a day. Each **Write 3 options** sends one post
+and your profile, and costs about a cent. Set `model` in `config.json` to
 `claude-sonnet-5` or `claude-haiku-4-5` to pay less. If the model declines a request,
-`fallback_model` answers it instead; set it to `""` to turn that off.
+`fallback_model` answers it instead; set it to `""` to turn that off. `drafts_per_pick` (1 to 5)
+sets how many drafts each pick gets.
 
 ### Daily cleanup
-The feed is meant to be thrown away. Every day at 23:30 the digests and logged posts are deleted.
+The feed is meant to be thrown away. Every day at 23:30 the digests, the logged posts and the
+reply options written for them are deleted.
 30 minutes before, you get a system notification and a notice in the dashboard with a
 **Keep the digests** button, which copies them to `X Feed Archive/` first. If Chrome or Obsidian is
 closed at that time, the warning and the cleanup happen when both are open again. A digest that
@@ -156,8 +180,9 @@ Bookmarks are never deleted.
 
 - **Local.** Posts go from your browser to your vault on `127.0.0.1`. The extension sends nothing
   to any other server and has no analytics.
-- **The digest is the one exception.** If you set it up, the posts it ranks and your `profile.md`
-  go to the Anthropic API under your own key. Without the digest, nothing leaves your computer.
+- **The digest is the one exception.** If you set it up, the posts it ranks, the posts you ask
+  options for, and your `profile.md` go to the Anthropic API under your own key. Without the
+  digest, nothing leaves your computer.
 - **It never posts, likes or follows.** "Reply on X" only opens X's compose box.
 - **Background refresh is automated activity on your account.** It reloads one tab and scrolls it.
   It is off by default. Keep the interval long, and decide for yourself whether it fits X's rules
@@ -198,6 +223,11 @@ node app/scripts/load-check.mjs              # loads the real extension in a thr
 # digest
 cd digest && .venv/bin/python test_digest.py
 ```
+
+To start the extension with your own settings (folder names, the tag prefix, extra note text),
+put them in `extension/defaults.local.json`, for example `{"folder": "Reading/X", "tagPrefix": "area"}`.
+The keys are the ones the settings page saves; the file only fills what is not set yet, and Git
+ignores it.
 
 The dashboard is built on the Analytics Dashboard block of [ObsidianUI](https://www.obsidianui.dev)
 (MIT); see `app/src/obsidianui/NOTICE.txt`. Fonts: Inter and JetBrains Mono, bundled.
