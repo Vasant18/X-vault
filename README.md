@@ -1,0 +1,211 @@
+# X-vault
+
+**Drop 01.** Every post you bookmark on X becomes a note in your Obsidian vault, by itself.
+A dashboard shows what you saved, and an optional digest finds posts in your feed that are worth
+a reply and writes a draft for each.
+
+Everything runs on your own computer. Nothing is ever posted for you.
+
+![The dashboard overview](docs/overview.png)
+
+## What you get
+
+- **Bookmarks, saved for you.** Click Bookmark on X and a Markdown note appears in your vault a
+  few seconds later: the full text, the quoted post, links, media and counts. Bookmarks made on
+  your phone are picked up when you open the Bookmarks page in Chrome.
+- **A dashboard.** How much you saved and when, your topics, the authors you save most, search
+  across everything, and one click to open a post on X or its note in Obsidian.
+- **Reply drafts (optional).** The extension logs the posts in your Home timeline. Every 3 hours a
+  small script asks Claude which ones are worth a reply and writes a draft in your voice. You edit
+  the draft in the dashboard and open it in X's own compose box.
+- **Whole accounts (optional).** Name a few handles and every post of theirs that loads is saved,
+  with threads joined into one note.
+- **A feed that cleans up after itself.** The logged posts and digests are deleted once a day. You
+  get a warning first and one button to keep what you want.
+
+| Replies, with the draft in the side panel | Topics | Popup |
+|---|---|---|
+| ![Replies](docs/replies.png) | ![Topics](docs/topics.png) | ![Popup](docs/popup.png) |
+
+The screenshots use invented accounts and posts.
+
+## How it works
+
+```
+ x.com in Chrome                 your computer                        Obsidian vault
+ ───────────────                 ─────────────                        ──────────────
+ you click Bookmark   ──▶  extension reads X's own answer  ──▶   X Bookmarks/2026-01-05 handle - text.md
+ your Home timeline   ──▶  extension logs the posts        ──▶   X Feed/raw/2026-01-05-14.jsonl
+                           digest.py (every 3 h) + Claude  ──▶   X Feed/Digest 2026-01-05 1500.md
+                           dashboard reads the vault       ◀──   (one search request)
+```
+
+The extension talks to Obsidian through the
+[Local REST API](https://github.com/coddingtonbear/obsidian-local-rest-api) plugin, on
+`127.0.0.1`. There is no server of its own and no account to create.
+
+## What you need
+
+- Google Chrome (or another Chromium browser) on a computer.
+- [Obsidian](https://obsidian.md) with the **Local REST API** community plugin.
+- Only for reply drafts: Python 3.10 or newer and an [Anthropic API key](https://console.anthropic.com).
+
+Built and used on macOS. The extension is plain Chrome and should behave the same on Windows and
+Linux; the digest's installer is for macOS, with a cron line for Linux below.
+
+## Install (about 5 minutes)
+
+1. **Get the code.** `git clone https://github.com/Vasant18/x-vault.git` (or download the ZIP).
+2. **Obsidian.** Settings → Community plugins → install and enable **Local REST API**. In its
+   settings turn on **Enable Non-encrypted (HTTP) Server** and copy the **API key**.
+3. **Chrome.** Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and
+   pick the `extension` folder of this repo.
+4. **Connect.** Click the X-vault icon → **Settings** → **Connection and folders**. Paste the API
+   key, press **Test the connection**, then **Save settings**.
+5. **Try it.** Reload any open x.com tab and bookmark a post. Open the dashboard from the popup.
+
+If you already have X-vault notes in the vault (a second computer, a new Chrome profile), the
+extension reads them once before it writes, so no post is saved twice.
+
+## Using it
+
+### Bookmarks
+Nothing to do: bookmark as usual. A note looks like this:
+
+```markdown
+---
+type: bookmark
+tags: [bookmark, topic/ai]
+source: X
+author: "Ada Codes"
+handle: "@ada_codes"
+url: https://x.com/ada_codes/status/2109378763305767194
+date: 2026-10-12
+---
+
+# @ada_codes: LLM agents are like interns give them a crisp spec
+
+- **Author:** Ada Codes (@ada_codes) · **Date:** 2026-10-12 · [View on X](https://x.com/...)
+- **Likes:** 12,034 · **Reposts:** 1,200 · **Views:** 980,123
+
+## Post
+
+LLM agents are like interns: give them a crisp spec.
+```
+
+The topic tag comes from a keyword list in `extension/lib.js` (`TOPICS`); edit it to fit what you
+read. To add your own fields or sections to every note, fill in **Extra frontmatter lines** and
+**Extra text in every note** under Connection and folders.
+
+If Obsidian is closed, notes wait in a queue (the icon shows the count) and are written when it
+opens again.
+
+### Dashboard
+- **Overview:** the count, a year of saved posts as dots, what you saved this week, month or year
+  by topic, and your most saved authors.
+- **Bookmarks:** search by words or `@handle`, filter by topic, open a post or its note.
+- **Topics:** one card per topic with its main authors and the last 12 months.
+- **Replies:** today's picks with their drafts (needs the digest, below).
+- **Settings:** light or dark, accent colour, feed logging, the daily cleanup.
+
+### Save everything an account posts
+Connection and folders → **Authors saved in full** → one handle per line. Open their profile and
+scroll. Each post is saved under `X Authors/<handle>/`; a thread becomes one note. Replies to other
+people and reposts are skipped.
+
+### Reply drafts from your feed
+1. Dashboard → Settings → turn on **Log my Home and Following feed**. Optionally turn on
+   **Refresh a pinned x.com/home tab in the background** (about every 30 minutes, never while you
+   are looking at that tab, quiet between 01:00 and 07:00).
+2. Set up the digest:
+   ```sh
+   cd digest
+   cp config.example.json config.json     # put in the Obsidian key and your Anthropic key
+   cp profile.example.md profile.md       # who you are, your topics, your voice
+   ./install-macos.sh                     # creates .venv and a job that runs every 3 hours
+   ```
+   On Linux: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`, then a cron
+   line such as `0 */3 * * * cd /path/to/x-vault/digest && .venv/bin/python digest.py`.
+3. Open **Replies** in the dashboard. Pick a post, edit the draft, press **Reply on X**. X opens
+   with your text filled in; you post it yourself.
+
+Useful commands, from the `digest` folder:
+
+```sh
+.venv/bin/python digest.py --dry        # show the ranked posts, call no model, write nothing
+.venv/bin/python digest.py --hours 6    # make a digest now from the last 6 hours
+tail digest.log                         # what each run did
+./install-macos.sh remove               # stop the job
+```
+
+Each run sends up to 120 posts and your profile to the Anthropic API and costs real money on
+your account. As a rough guide, on the default model (`claude-opus-5`) a run is about 10 to 30
+cents with a busy feed, and there are about 8 runs a day. Set `model` in `config.json` to
+`claude-sonnet-5` or `claude-haiku-4-5` to pay less. If the model declines a request,
+`fallback_model` answers it instead; set it to `""` to turn that off.
+
+### Daily cleanup
+The feed is meant to be thrown away. Every day at 23:30 the digests and logged posts are deleted.
+30 minutes before, you get a system notification and a notice in the dashboard with a
+**Keep the digests** button, which copies them to `X Feed Archive/` first. If Chrome or Obsidian is
+closed at that time, the warning and the cleanup happen when both are open again. Change the time,
+or turn it off, in Settings. Bookmarks are never deleted.
+
+## Privacy and safety
+
+- **Local.** Posts go from your browser to your vault on `127.0.0.1`. The extension sends nothing
+  to any other server and has no analytics.
+- **The digest is the one exception.** If you set it up, the posts it ranks and your `profile.md`
+  go to the Anthropic API under your own key. Without the digest, nothing leaves your computer.
+- **It never posts, likes or follows.** "Reply on X" only opens X's compose box.
+- **Background refresh is automated activity on your account.** It reloads one tab and scrolls it.
+  It is off by default. Keep the interval long, and decide for yourself whether it fits X's rules
+  for your account.
+- **Unofficial.** X-vault is not affiliated with X or Obsidian. It reads the same answers your
+  browser already receives; if X changes them, capture can stop until this repo is updated.
+- Your API keys stay in Chrome's extension storage and in `digest/config.json`, which Git ignores.
+
+## Limits
+
+- Only the Chrome profile with the extension captures. Phone bookmarks arrive when you open the
+  Bookmarks page in that Chrome.
+- Removing a bookmark on X does not delete the note.
+- Topics come from keywords, so some notes land in the wrong topic.
+- Profile pictures are not stored; the dashboard shows coloured initials.
+- Chrome and Obsidian must both be open for anything to be written.
+
+## For developers
+
+```
+extension/   the Chrome extension (load this folder). extension/ui is build output.
+app/         React source of the dashboard and popup; builds into extension/ui
+digest/      the optional reply digest (Python)
+tests/       checks for the extension, and a preview with invented data
+```
+
+```sh
+# extension logic (no browser needed)
+for t in test test_author test_feed test_cleanup test_vault; do node tests/$t.js; done
+
+# dashboard and popup
+cd app && npm install && npm run build       # typecheck, then build into ../extension/ui
+
+# look at the pages without loading the extension
+node tests/preview.js --dark && node app/scripts/shot.mjs "file:///tmp/xbm-preview/ui/dashboard.html" /tmp/shot.png
+node app/scripts/load-check.mjs              # loads the real extension in a throwaway headless Chrome
+
+# digest
+cd digest && .venv/bin/python test_digest.py
+```
+
+The dashboard is built on the Analytics Dashboard block of [ObsidianUI](https://www.obsidianui.dev)
+(MIT); see `app/src/obsidianui/NOTICE.txt`. Fonts: Inter and JetBrains Mono, bundled.
+
+## Drops
+
+X-vault is Drop 01 of a set of small tools I use every day and am opening up one at a time. More
+are coming. Issues and pull requests are welcome.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
