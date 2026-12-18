@@ -226,6 +226,33 @@ def offline():
     ok(found and found["handle"] == "linus_dev" and D.find_post(req_vault, "2200000000000000777") is None and D.find_post(req_vault, "nope") is None,
        "a logged post is found by link or id")
     ok(D.DRAFTS == 3, "three drafts per pick by default")
+
+    # ---- drafts read as typed, questions about a post ----
+    ok(D.typed("\u201cit\u2019s fine \u2014 mostly\u2026\u201d #rust #go") == "it's fine, mostly...", "long dashes, curly quotes and trailing hashtags are removed")
+    ok(D.typed('he said "no" twice') == 'he said "no" twice' and D.typed("a #tag in the middle stays") == "a #tag in the middle stays", "ordinary text is left alone")
+    ok("{voice}" in D.SYSTEM and "{voice}" in D.OPTIONS_SYSTEM and "em dashes" in D.VOICE, "both prompts carry the same voice rules")
+
+    said = []
+
+    def fake_answer(**kw):
+        said.append(kw)
+        if "drafts" in kw["system"]:
+            return SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(type="text", text='{"options": [{"angle": "joke", "text": "one shard, forever"}]}')])
+        return SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(type="text", text=" Sharding splits one database into several. ")])
+
+    D.final_message = fake_answer
+    ok(D.answer_question(post, "") == "Sharding splits one database into several." and "Explain this post" in said[-1]["messages"][0]["content"],
+       "a question without words asks for an explanation")
+    ask_vault = FakeVault({f"{D.FEED}/requests/2200000000000000009.ask.json": json.dumps({"post": post, "question": "what is sharding?"}),
+                           f"{D.FEED}/requests/2200000000000000009.json": json.dumps({"post": post, "note": "funny", "asked": [{"question": "what is sharding?", "answer": "Splitting a database."}]})})
+    ok(D.answer_requests(ask_vault, now) == 2, "a question and a drafts request for the same post are both answered")
+    got = json.loads(ask_vault.files[f"{D.FEED}/replies/2200000000000000009 {now:%Y-%m-%d %H%M%S} ask.json"])
+    ok(got["kind"] == "ask" and got["question"] == "what is sharding?" and got["answer"].startswith("Sharding splits") and got["error"] is None,
+       "the answer is stored next to the drafts, in its own file")
+    drafted = next(k for k in said if "drafts" in k["system"])["messages"][0]["content"]
+    ok("Splitting a database." in drafted and "funny" in drafted, "drafts are written with the tone asked for and what was already explained")
+    ok(json.loads(ask_vault.files[f"{D.FEED}/replies/2200000000000000009 {now:%Y-%m-%d %H%M%S}.json"])["options"][0]["text"] == "one shard, forever", "and stored as before")
+    D.final_message = real_final
     print(f"all {passed} digest checks passed")
 
 

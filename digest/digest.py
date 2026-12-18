@@ -8,7 +8,8 @@ extension removes digests and raw feed files once a day, after a warning.
   digest.py --dry         show the ranked candidates, no model call, nothing written
   digest.py --hours 6     look back 6 hours instead of "since the last run"
   digest.py --watch       stay running and answer "write options" requests from the dashboard
-  digest.py --draft URL   write reply options for one logged post, now
+  digest.py --draft URL   write reply options for one logged post, now (--note "funny" sets the tone)
+  digest.py --ask URL     explain one logged post (--question "..." asks something else)
 
 Settings are in config.json next to this file (copy config.example.json).
 """
@@ -230,6 +231,25 @@ def ago(h):
 
 # ---------- model ----------
 
+VOICE = """How every draft must read: like something this person typed on their phone between other
+things. It must not read like a written piece, and nobody should suspect a model wrote it.
+- One thought per draft. Most drafts are one or two short sentences, and a fragment is fine. Give the
+  drafts clearly different lengths; at least one is a single short line.
+- Everyday words and contractions. A lowercase start and no full stop at the end are fine. No
+  semicolons, no em dashes, no bullet points, no hashtags, no exclamation marks, no emoji unless the
+  profile asks for them.
+- Say the specific thing: a number, a tool, what happened. Leave out the general statement around it.
+- Do not open by agreeing, praising or restating the post. Do not close with a summary, a moral, or a
+  question that is only there to invite replies. At most one draft is a question.
+- Leave out the patterns that give machine text away: "it's not X, it's Y", "the real X is Y", lists
+  of three, a neat setup and punchline in every draft, balanced "on one hand" sentences, and words like
+  delve, leverage, crucial, landscape, nuanced, robust, testament, unlock, game changer.
+- Sound like one person with an opinion. A little blunt, or openly unsure ("not sure this holds
+  for..."), beats polished.
+- Funny, when the person asks for it or the post invites it: dry, about this post's own details, one
+  joke said once. No puns, no "lol", no explaining the joke, nothing aimed at the author as a person.
+Where the profile's own voice notes differ from these, the profile wins."""
+
 SYSTEM = """You triage an X (Twitter) home feed for one person and pick the posts most worth engaging with.
 Read their profile carefully: it says what they care about, where they can add real value, who they
 engage with, what to skip, and how they write.
@@ -246,6 +266,8 @@ A reply responds to the post directly. A quote post ("quote") stands on its own 
 followers. Never
 mention their employer, product or anything internal. Do not invent facts or personal stories; if a
 draft needs a detail only they know, write it in [brackets] for them to fill in.
+
+{voice}
 
 Answer with JSON only, no prose and no code fences:
 {{"themes": ["one-line summary of what the feed was about", "..."],
@@ -291,7 +313,7 @@ def final_message(**request):
 
 
 def ask_claude(cands, now):
-    system = SYSTEM.format(max_picks=MAX_PICKS, drafts=DRAFTS, profile=PROFILE.read_text() if PROFILE.exists() else "")
+    system = SYSTEM.format(max_picks=MAX_PICKS, drafts=DRAFTS, voice=VOICE, profile=PROFILE.read_text() if PROFILE.exists() else "")
     user = f"Feed candidates, one JSON object per line ({len(cands)} posts):\n\n{candidate_lines(cands, now)}"
     msg = final_message(model=CFG["model"], max_tokens=16000, system=system, messages=[{"role": "user", "content": user}])
     if msg.stop_reason == "refusal":
@@ -313,13 +335,23 @@ def ask_claude(cands, now):
     return out.get("themes", [])[:4], picks, msg.usage
 
 
+def typed(text):
+    """A draft as a keyboard would have produced it: straight quotes, no long dashes, no hashtags at the end."""
+    text = str(text or "").translate({0x2018: "'", 0x2019: "'", 0x201C: '"', 0x201D: '"', 0x2026: "..."})
+    text = re.sub(r"\s*[\u2014\u2013]\s*", ", ", text)
+    text = re.sub(r"(\s+#\w+)+\s*$", "", text).strip()
+    if len(text) > 1 and text[0] == text[-1] == '"' and '"' not in text[1:-1]:
+        text = text[1:-1].strip()
+    return text
+
+
 def clean_options(items, limit=6):
     """[{angle, text}] from a model answer, without empty or repeated drafts."""
     out, seen = [], set()
     for o in items or []:
         if isinstance(o, str):
             o = {"text": o}
-        text = str((o or {}).get("text") or "").strip()
+        text = typed((o or {}).get("text"))
         if text and text.lower() not in seen:
             seen.add(text.lower())
             out.append({"angle": " ".join(str(o.get("angle") or "").replace("·", " ").replace(":", " ").split())[:40], "text": text})
@@ -331,12 +363,15 @@ know, where they can add real value, what to skip, and how they write.
 
 Write {count} drafts as a {kind} to the post you are given. Each draft takes a clearly different
 angle (for example a sharp question, a concrete experience or fact, a counterpoint, a practical tip,
-light humour when it fits), so they are real choices and not rewordings. Each stands on its own, adds
+a dry joke when it fits), so they are real choices and not rewordings. Each stands on its own, adds
 something, and is ready to post after a quick edit. Keep each under 280 characters unless the person's
 instruction says otherwise. A reply responds to the post directly. A quote post stands on its own as a
 take for their own followers. Never mention their employer, product or anything internal. Do not
 invent facts or personal stories; if a draft needs a detail only they know, write it in [brackets].
-If the person gave an instruction, follow it for every draft.
+If the person gave an instruction (a tone such as funny or blunt, a length, a point to make), follow
+it in every draft; the angles then differ inside that instruction.
+
+{voice}
 
 Answer with JSON only, no prose and no code fences:
 {{"options": [{{"angle": "two or three words", "text": "the draft"}}]}}
@@ -346,15 +381,65 @@ Answer with JSON only, no prose and no code fences:
 </profile>"""
 
 
-def write_options(post, action="reply", note="", count=3):
-    """Drafts for one post, asked for from the dashboard or with --draft. Returns [{angle, text}]."""
-    kind = "quote post" if action == "quote" else "reply"
-    system = OPTIONS_SYSTEM.format(count=count, kind=kind, profile=PROFILE.read_text() if PROFILE.exists() else "")
+def post_lines(post):
     d = {"author": "@" + str(post.get("handle") or ""), "text": (post.get("text") or "")[:6000],
          "likes": post.get("likes"), "replies": post.get("replies"), "views": post.get("views"), "followers": post.get("followers")}
     if post.get("quoted"):
         d["quoting"] = {"author": "@" + str(post["quoted"].get("handle") or ""), "text": (post["quoted"].get("text") or "")[:1500]}
-    user = "The post:\n" + json.dumps(d, ensure_ascii=False)
+    return "The post:\n" + json.dumps(d, ensure_ascii=False)
+
+
+def asked_lines(asked):
+    """Earlier questions about the post and their answers, as background for the next request."""
+    pairs = [(str(a.get("question") or "")[:300], str(a.get("answer") or "")[:1500]) for a in (asked or [])[-3:] if isinstance(a, dict) and a.get("answer")]
+    return "".join(f"\n\nQ: {q}\nA: {a}" for q, a in pairs)
+
+
+ASK_SYSTEM = """You help one person understand a post from their X feed before they decide whether to
+reply. Answer their question about the post.
+
+Write the way a friend who knows the subject would explain it in a chat: plain words, short, straight
+to the point. Explain the jargon, acronyms, people, products or events the post relies on. If the post
+reacts to something (a release, an argument, a running joke, the post it quotes), say what that is. If
+it makes a claim, say whether the claim holds up and why.
+
+You see only the text of the post and of a post it quotes. You cannot see images, videos, links or the
+replies, and you may not know what happened after your training data ends. When the answer depends on
+one of those, say so in one sentence instead of guessing.
+
+At most 100 words unless the question asks for more: answer the question first, then only the
+background they cannot do without. Skip what someone with their profile already knows. Plain text
+only: no headings, no bullet points, no bold. If you see a good angle for a reply, end with it in one
+sentence.
+
+<profile>
+{profile}
+</profile>"""
+
+
+def answer_question(post, question, asked=None):
+    """A short plain-text answer to a question about one post."""
+    system = ASK_SYSTEM.format(profile=PROFILE.read_text() if PROFILE.exists() else "")
+    user = post_lines(post)
+    if asked_lines(asked):
+        user += "\n\nAlready asked and answered:" + asked_lines(asked)
+    user += "\n\nQuestion: " + (str(question or "").strip()[:600] or "Explain this post and its context.")
+    msg = final_message(model=CFG["model"], max_tokens=2000, system=system, messages=[{"role": "user", "content": user}])
+    if msg.stop_reason == "refusal":
+        raise RuntimeError("the model declined to answer this question")
+    text = "".join(b.text for b in msg.content if b.type == "text").strip()
+    if not text:
+        raise RuntimeError("the model returned no answer")
+    return text
+
+
+def write_options(post, action="reply", note="", count=3, asked=None):
+    """Drafts for one post, asked for from the dashboard or with --draft. Returns [{angle, text}]."""
+    kind = "quote post" if action == "quote" else "reply"
+    system = OPTIONS_SYSTEM.format(count=count, kind=kind, voice=VOICE, profile=PROFILE.read_text() if PROFILE.exists() else "")
+    user = post_lines(post)
+    if asked_lines(asked):
+        user += "\n\nBackground the person already read about this post (use it, do not repeat it):" + asked_lines(asked)
     if note:
         user += "\n\nInstruction from the person: " + str(note)[:500]
     msg = final_message(model=CFG["model"], max_tokens=4000, system=system, messages=[{"role": "user", "content": user}])
@@ -370,15 +455,15 @@ def write_options(post, action="reply", note="", count=3):
     return options
 
 
-REQUEST_RE = re.compile(r"^(\d+)\.json$")
+REQUEST_RE = re.compile(r"^(\d+)(\.ask)?\.json$")    # "<post id>.json" asks for drafts, "<post id>.ask.json" asks a question
 
 
-def reply_name(post_id, now):
-    return f"{post_id} {now:%Y-%m-%d %H%M%S}.json"
+def reply_name(post_id, now, ask=False):
+    return f"{post_id} {now:%Y-%m-%d %H%M%S}{' ask' if ask else ''}.json"
 
 
 def answer_requests(vault, now=None):
-    """Write reply options for every request the dashboard left in <feed>/requests. Returns how many."""
+    """Answer every request the dashboard left in <feed>/requests: drafts, or a question about a post. Returns how many."""
     done = 0
     for name in vault.list(f"{FEED}/requests"):
         m = REQUEST_RE.match(name)
@@ -386,18 +471,25 @@ def answer_requests(vault, now=None):
             continue
         rel = f"{FEED}/requests/{name}"
         when = now or dt.datetime.now()
+        ask = bool(m.group(2))
+        result = {"id": m.group(1), "kind": "ask" if ask else "options"}
         try:
             req = json.loads(vault.read(rel) or "{}")
             post = req.get("post") or {}
-            action = "quote" if req.get("action") == "quote" else "reply"
-            count = min(5, max(1, int(req.get("count") or 3)))
-            result = {"id": m.group(1), "action": action, "note": str(req.get("note") or "")[:500],
-                      "options": write_options(post, action, req.get("note") or "", count), "error": None}
-            log(f"wrote {len(result['options'])} {action} options for @{post.get('handle')} ({m.group(1)})")
+            if ask:
+                result["question"] = str(req.get("question") or "").strip()[:600]
+                result.update(answer=answer_question(post, result["question"], req.get("asked")), error=None)
+                log(f"answered a question about @{post.get('handle')} ({m.group(1)})")
+            else:
+                action = "quote" if req.get("action") == "quote" else "reply"
+                count = min(5, max(1, int(req.get("count") or 3)))
+                result.update(action=action, note=str(req.get("note") or "")[:500],
+                              options=write_options(post, action, req.get("note") or "", count, req.get("asked")), error=None)
+                log(f"wrote {len(result['options'])} {action} options for @{post.get('handle')} ({m.group(1)})")
         except Exception as e:  # the dashboard shows the reason instead of waiting for nothing
-            result = {"id": m.group(1), "options": [], "error": f"{type(e).__name__}: {e}"[:300]}
-            log(f"options for {m.group(1)} failed: {result['error']}")
-        vault.write(f"{FEED}/replies/{reply_name(m.group(1), when)}", json.dumps(result, ensure_ascii=False))
+            result.update(options=[], error=f"{type(e).__name__}: {e}"[:300])
+            log(f"request for {m.group(1)} failed: {result['error']}")
+        vault.write(f"{FEED}/replies/{reply_name(m.group(1), when, ask)}", json.dumps(result, ensure_ascii=False))
         vault.delete(rel)
         done += 1
     return done
@@ -405,7 +497,7 @@ def answer_requests(vault, now=None):
 
 def watch(poll=2.0, idle=20.0):
     """Answer dashboard requests as they come in. Runs until stopped."""
-    log("watching for reply requests")
+    log("watching for requests from the dashboard")
     vault = None
     while True:
         try:
@@ -511,26 +603,35 @@ def main():
     ap.add_argument("--hours", type=float)
     ap.add_argument("--watch", action="store_true", help="answer reply requests from the dashboard until stopped")
     ap.add_argument("--draft", metavar="POST", help="write reply options for one logged post (its id or x.com link)")
-    ap.add_argument("--note", default="", help="with --draft: an instruction for the drafts")
+    ap.add_argument("--note", default="", help="with --draft: an instruction for the drafts, for example \"funny\"")
+    ap.add_argument("--ask", metavar="POST", help="answer a question about one logged post (its id or x.com link)")
+    ap.add_argument("--question", default="", help="with --ask: the question; without it the post is explained")
     args = ap.parse_args()
 
     if args.watch:
         watch()
         return 0
-    if args.draft:
+    if args.draft or args.ask:
+        ref = args.draft or args.ask
         try:
             vault = Vault()
-            post = find_post(vault, args.draft)
+            post = find_post(vault, ref)
             if not post:
-                log(f"post {args.draft} is not in the feed log (it is kept for about a day)")
+                log(f"post {ref} is not in the feed log (it is kept for about a day)")
                 return 1
-            options = write_options(post, "reply", args.note, DRAFTS)
+            if args.ask:
+                question = args.question or "Explain this post and its context."
+                result = {"id": str(post["id"]), "kind": "ask", "question": question, "answer": answer_question(post, question), "error": None}
+            else:
+                result = {"id": str(post["id"]), "kind": "options", "action": "reply", "note": args.note,
+                          "options": write_options(post, "reply", args.note, DRAFTS), "error": None}
         except (RuntimeError, ValueError, anthropic.APIError, urllib.error.URLError, OSError) as e:
-            log(f"drafts failed: {type(e).__name__}: {e}")
+            log(f"request failed: {type(e).__name__}: {e}")
             return 1
-        vault.write(f"{FEED}/replies/{reply_name(post['id'], dt.datetime.now())}",
-                    json.dumps({"id": str(post["id"]), "action": "reply", "note": args.note, "options": options, "error": None}, ensure_ascii=False))
-        for i, o in enumerate(options, 1):
+        vault.write(f"{FEED}/replies/{reply_name(post['id'], dt.datetime.now(), bool(args.ask))}", json.dumps(result, ensure_ascii=False))
+        if args.ask:
+            print("\n" + result["answer"])
+        for i, o in enumerate(result.get("options", []), 1):
             print(f"\n{i}. {o['angle']}\n{o['text']}")
         return 0
 
