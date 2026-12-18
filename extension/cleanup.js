@@ -24,11 +24,13 @@
 
   const clock = ms => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  // Reply files start with the id of their post.
+  const postCount = names => new Set(names.map(n => n.split(' ')[0])).size;
   function describe(digests, raw, replies = 0) {
     const parts = [];
     if (digests) parts.push(plural(digests, 'digest', 'digests'));
     if (raw) parts.push(plural(raw, 'hour of logged posts', 'hours of logged posts'));
-    if (replies) parts.push(plural(replies, 'set of reply options', 'sets of reply options'));
+    if (replies) parts.push(`drafts and answers for ${plural(replies, 'post', 'posts')}`);
     return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts.join('');
   }
 
@@ -67,7 +69,7 @@
         digests: names.filter(n => V.DIGEST_RE.test(n) && V.fileTime(n) <= upTo),
         raw: raw.filter(n => V.RAW_RE.test(n) && V.fileTime(n) <= boundary - RAW_GRACE),
         replies: replies.filter(n => V.REPLY_RE.test(n) && V.fileTime(n) <= upTo),
-        requests: requests.filter(n => /^\d+\.json$/.test(n)),      // a request still here at cleanup time was never answered
+        requests: requests.filter(n => V.REQUEST_RE.test(n)),      // a request still here at cleanup time was never answered
       };
     }
 
@@ -77,7 +79,7 @@
       st.warn = { boundary, at: t, deleteAt, digests: found.digests.length, raw: found.raw.length, replies: found.replies.length };
       await save(st);
       if (!some) return;
-      const what = describe(found.digests.length, found.raw.length, found.replies.length);
+      const what = describe(found.digests.length, found.raw.length, postCount(found.replies));
       await dropNotice('cleanup-done', 'cleanup-error');
       await setNotice({ id: 'cleanup-warning', kind: 'warning', at: t, deleteAt, digests: found.digests.length, raw: found.raw.length, text: `Your feed is deleted at ${clock(deleteAt)}: ${what}.` });
       try {
@@ -93,11 +95,12 @@
       catch (e) { return fail(st, boundary, `Obsidian is not reachable (${String(e && e.message || e)})`); }
       let failed = 0;
       const done = { digests: 0, raw: 0, replies: 0, requests: 0 };
+      const gone = [];
       for (const [kind, dir] of [['digests', c.folder], ['raw', `${c.folder}/raw`], ['replies', `${c.folder}/replies`], ['requests', `${c.folder}/requests`]]) {
         for (const name of found[kind]) {
           try {
             const r = await c.api.remove(`${dir}/${name}`);
-            if (r.ok || r.status === 404) done[kind]++; else failed++;
+            if (r.ok || r.status === 404) { done[kind]++; if (kind === 'replies') gone.push(name); } else failed++;
           } catch (e) { failed++; }
         }
       }
@@ -109,7 +112,7 @@
       await save(st);
       await dropNotice('cleanup-warning', 'cleanup-error');
       if (digests + raw + replies) {
-        await setNotice({ id: 'cleanup-done', kind: 'done', at: t, text: `Feed cleaned at ${clock(t)}: deleted ${describe(digests, raw, replies)}.` + (kept ? ` ${plural(kept, 'digest is', 'digests are')} kept in ${c.archive}.` : '') });
+        await setNotice({ id: 'cleanup-done', kind: 'done', at: t, text: `Feed cleaned at ${clock(t)}: deleted ${describe(digests, raw, postCount(gone))}.` + (kept ? ` ${plural(kept, 'digest is', 'digests are')} kept in ${c.archive}.` : '') });
       }
       return { next: boundaryAfter(t, c.hour, c.minute) - c.warnMin * MIN, cleaned: { digests, raw, replies } };
     }

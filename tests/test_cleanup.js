@@ -151,14 +151,14 @@ const DAY18 = {
   ok(!s.sent.length && !s.v.deleted.length && r.next === at(19, 23), 'a digest that arrives after a silent warning stays, with no surprise delete');
 
   // ---- reply options written on request ----
-  s = setup({ ...DAY18, 'X Feed/replies/900 2026-12-18 220000.json': '{}', 'X Feed/replies/readme.txt': 'x', 'X Feed/requests/902.json': '{}' }, at(18, 23));
+  s = setup({ ...DAY18, 'X Feed/replies/900 2026-12-18 220000.json': '{}', 'X Feed/replies/readme.txt': 'x', 'X Feed/requests/902.json': '{}', 'X Feed/requests/903.ask.json': '{}', 'X Feed/replies/900 2026-12-18 221000 ask.json': '{}' }, at(18, 23));
   await s.c.tick();
-  ok(/2 digests, 2 hours of logged posts and 1 set of reply options/.test(s.sent[0].message), 'the warning also names the reply options');
+  ok(/2 digests, 2 hours of logged posts and drafts and answers for 1 post/.test(s.sent[0].message), 'the warning also names the drafts and answers, counted by post');
   s.v.files['X Feed/replies/901 2026-12-18 231500.json'] = '{}';
   s.clock.t = at(18, 23, 30);
   r = await s.c.tick();
-  ok(r.cleaned.replies === 1 && !('X Feed/replies/900 2026-12-18 220000.json' in s.v.files) && 'X Feed/replies/901 2026-12-18 231500.json' in s.v.files, 'reply options written before the warning go; later ones stay');
-  ok(!('X Feed/requests/902.json' in s.v.files) && 'X Feed/replies/readme.txt' in s.v.files, 'an unanswered request is removed; other files are left alone');
+  ok(r.cleaned.replies === 2 && !('X Feed/replies/900 2026-12-18 220000.json' in s.v.files) && !('X Feed/replies/900 2026-12-18 221000 ask.json' in s.v.files) && 'X Feed/replies/901 2026-12-18 231500.json' in s.v.files, 'drafts and answers written before the warning go; later ones stay');
+  ok(!('X Feed/requests/902.json' in s.v.files) && !('X Feed/requests/903.ask.json' in s.v.files) && 'X Feed/replies/readme.txt' in s.v.files, 'unanswered requests are removed; other files are left alone');
 
   // ---- settings ----
   s = setup(DAY18, at(18, 23, 40), { cleanupEnabled: false });

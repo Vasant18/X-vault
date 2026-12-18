@@ -132,9 +132,10 @@ ok(V.parseDigest('# Feed digest\n\nNothing worth a reply this time.\n').picks ==
       { id: '900', handle: 'ada_codes', name: 'Ada', text: 'seen again, newer counts', seenAt: '2026-12-18T14:55:00Z', likes: 9 },
     ].map(x => JSON.stringify(x)).join('\n') + '\nnot json\n' };
     if (url.endsWith('2026-12-17-09.jsonl')) return { ok: true, status: 200, text: async () => JSON.stringify({ id: '800', handle: 'old_one', text: 'yesterday', seenAt: '2026-12-17T03:40:00Z' }) + '\n' };
-    if (url.endsWith('/replies/')) return { ok: true, status: 200, json: async () => ({ files: ['900 2026-12-18 210500.json', '900 2026-12-18 204000.json', 'notes.txt'] }) };
+    if (url.endsWith('/replies/')) return { ok: true, status: 200, json: async () => ({ files: ['900 2026-12-18 210500.json', '900 2026-12-18 204000.json', '900 2026-12-18 205000 ask.json', 'notes.txt'] }) };
     if (url.endsWith('900%202026-12-18%20204000.json')) return { ok: true, status: 200, text: async () => JSON.stringify({ action: 'reply', options: [{ angle: 'question', text: 'why though?' }, { angle: 'tip', text: 'try this' }] }) };
     if (url.endsWith('900%202026-12-18%20210500.json')) return { ok: true, status: 200, text: async () => JSON.stringify({ action: 'quote', options: [{ angle: 'counterpoint', text: 'not always' }], error: null }) };
+    if (url.endsWith('900%202026-12-18%20205000%20ask.json')) return { ok: true, status: 200, text: async () => JSON.stringify({ kind: 'ask', question: 'what is this about?', answer: 'A new release.', error: null }) };
     if (url.endsWith('/missing/')) return { ok: false, status: 404 };
     return { ok: false, status: 500 };
   } });
@@ -144,9 +145,11 @@ ok(V.parseDigest('# Feed digest\n\nNothing worth a reply this time.\n').picks ==
   ok(feed.posts.length === 3 && feed.posts.map(p => p.id).join() === '900,901,800', 'every logged post is listed once, newest sighting first');
   ok(feed.posts[0].text === 'seen again, newer counts' && feed.posts[0].likes === 9 && feed.posts[0].url === 'https://x.com/ada_codes/status/900', 'the newest sighting of a post wins');
   ok(feed.posts[1].quoted.handle === 'mira_j' && feed.posts[1].repostedBy === 'linus_dev' && feed.posts[1].likes === null, 'quoted post, reposter and missing counts are kept as they are');
-  ok(feed.replies['900'].join('|') === '900 2026-12-18 204000.json|900 2026-12-18 210500.json' && !feed.replies['901'], 'reply option files are indexed by post, oldest first');
+  ok(feed.replies['900'].join('|') === '900 2026-12-18 204000.json|900 2026-12-18 205000 ask.json|900 2026-12-18 210500.json' && !feed.replies['901'], 'reply option files are indexed by post, oldest first');
   const opts = await V.readReplies(api, 'X Feed', feed.replies['900']);
-  ok(opts.length === 3 && opts[0].label === 'question' && opts[2].action === 'quote' && opts[2].text === 'not always', 'reply options are read in the order they were written');
+  const drafts = opts.filter(o => o.text);
+  ok(drafts.length === 3 && drafts[0].label === 'question' && drafts[2].action === 'quote' && drafts[2].text === 'not always', 'reply options are read in the order they were written');
+  ok(opts.length === 4 && opts[2].question === 'what is this about?' && opts[2].answer === 'A new release.' && V.fileTime('900 2026-12-18 205000 ask.json') === new Date(2026, 11, 18, 20, 50).getTime(), 'answers to questions about a post are read with them');
   ok(V.fileTime(V.replyFile('900', new Date(2026, 11, 18, 21, 5, 9).getTime())) === new Date(2026, 11, 18, 21, 5, 9).getTime() && V.REPLY_RE.test(V.replyFile('900', now)), 'a reply file name carries the post id and its time');
   ok(calls.every(c => c[2].Authorization === 'Bearer k') && calls[0][1].startsWith('http://127.0.0.1:27123/vault/'), 'every call carries the key; the base URL is normalised');
   ok((await api.list('missing')).length === 0, 'a missing folder lists as empty');

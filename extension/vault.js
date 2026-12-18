@@ -7,7 +7,9 @@
   const DIGEST_RE = /^Digest (\d{4})-(\d\d)-(\d\d) (\d\d)(\d\d)\.md$/;
   const RAW_RE = /^(\d{4})-(\d\d)-(\d\d)-(\d\d)\.jsonl$/;
   // Reply options written on request: "<post id> YYYY-MM-DD HHMMSS.json"
-  const REPLY_RE = /^(\d+) (\d{4})-(\d\d)-(\d\d) (\d\d)(\d\d)(\d\d)\.json$/;
+  // "<post id> YYYY-MM-DD HHMMSS.json" holds reply options; with " ask" before ".json", an answer to a question.
+  const REPLY_RE = /^(\d+) (\d{4})-(\d\d)-(\d\d) (\d\d)(\d\d)(\d\d)( ask)?\.json$/;
+  const REQUEST_RE = /^\d+(\.ask)?\.json$/;
   const NAME_RE = /^(\d{4}-\d\d-\d\d) (\S+) - (.*)\.md$/;
   const DAY = 86400e3;
 
@@ -196,14 +198,17 @@
     return { digests, raw, hours, today: hours.reduce((a, b) => a + b, 0), posts: [...byId.values()].sort((a, b) => b.seenAt - a.seenAt), replies };
   }
 
-  // Reply options for one post, oldest set first. files: names from fetchFeed().replies[id].
+  // What was written for one post, oldest first: reply options ({label, text}), answers to
+  // questions ({question, answer}) and failures ({error}). files: names from fetchFeed().replies[id].
   async function readReplies(api, folder, files) {
     const out = [];
     for (const name of files || []) {
       try {
         const j = JSON.parse(await api.read(`${folder}/replies/${name}`));
+        const ask = / ask\.json$/.test(name);
         for (const o of j.options || []) if (o && o.text) out.push({ label: String(o.angle || ''), text: String(o.text), at: fileTime(name), action: j.action === 'quote' ? 'quote' : 'reply' });
-        if (j.error) out.push({ error: String(j.error), at: fileTime(name) });
+        if (j.answer) out.push({ question: String(j.question || ''), answer: String(j.answer), at: fileTime(name) });
+        if (j.error) out.push({ error: String(j.error), ask, at: fileTime(name) });
       } catch (e) { }
     }
     return out;
@@ -265,6 +270,6 @@
     return out;
   }
 
-  root.__XBM2OBS_VAULT = { DIGEST_RE, RAW_RE, REPLY_RE, fileTime, dayKey, parsePost, readReplies, replyFile, client, indexQuery, parseName, toRows, fetchIndex, summarize, calendar, fetchFeed, parseDigest, xUrl };
+  root.__XBM2OBS_VAULT = { DIGEST_RE, RAW_RE, REPLY_RE, REQUEST_RE, fileTime, dayKey, parsePost, readReplies, replyFile, client, indexQuery, parseName, toRows, fetchIndex, summarize, calendar, fetchFeed, parseDigest, xUrl };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.__XBM2OBS_VAULT;
 })();
