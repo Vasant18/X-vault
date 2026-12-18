@@ -175,6 +175,57 @@ def offline():
     ok(D.final_message(model="claude-opus-5", max_tokens=1, messages=[]) == "plain", "a gateway gets the plain request")
     D.CFG.update(anthropic_base_url="", fallback_model="")
     ok(D.final_message(model="claude-opus-5", max_tokens=1, messages=[]) == "plain", "no fallback model, plain request")
+
+    # ---- several drafts per pick ----
+    t = rec("2200000000000000001", "ada_codes", "hi", now, 1)
+    md = D.pick_md(1, {"action": "reply", "priority": 1, "why": "w", "tweet": t, "draft": "first one",
+                       "drafts": [{"angle": "question", "text": "first one"}, {"angle": "counterpoint", "text": "second one"}]}, now)
+    ok("**Draft reply · question:**\n```text\nfirst one\n```" in md and "**Option 2 · counterpoint:**\n```text\nsecond one\n```" in md, "every draft is written, with its angle")
+    ok("text=first%20one" in md and md.count("on X (opens pre-filled)") == 1, "the pre-filled link carries the first draft")
+    ok(D.clean_options([{"angle": "a · b: c", "text": " one "}, {"text": "ONE"}, "two", {"text": ""}, None]) ==
+       [{"angle": "a b c", "text": "one"}, {"angle": "", "text": "two"}], "options: trimmed, no repeats, no empty ones")
+
+    # ---- options on request ----
+    asked = []
+
+    def fake_final(**kw):
+        asked.append(kw)
+        return SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(type="text", text=json.dumps(
+            {"options": [{"angle": "question", "text": "what breaks first?"}, {"angle": "tip", "text": "start with one region"},
+                         {"angle": "humour", "text": "eventually consistent, like my sleep"}]}))])
+
+    real_final, D.final_message = D.final_message, fake_final
+    post = {"id": "2200000000000000009", "handle": "linus_dev", "text": "Sharding is easy until it is not."}
+    out = D.write_options(post, "quote", "make it shorter", 2)
+    ok(len(out) == 2 and out[0]["angle"] == "question", "options are capped at the count asked for")
+    ok("quote post" in asked[-1]["system"] and "make it shorter" in asked[-1]["messages"][0]["content"] and "@linus_dev" in asked[-1]["messages"][0]["content"],
+       "the request names the action, the post and the instruction")
+
+    req_vault = FakeVault({**raw(now, [rec("2200000000000000009", "linus_dev", "Sharding is easy until it is not.", now, 1)]),
+                           f"{D.FEED}/requests/2200000000000000009.json": json.dumps({"id": "2200000000000000009", "post": post, "action": "reply", "note": "", "count": 3}),
+                           f"{D.FEED}/requests/readme.txt": "not a request"})
+    ok(D.answer_requests(req_vault, now) == 1, "one request is answered")
+    name = f"{D.FEED}/replies/2200000000000000009 {now:%Y-%m-%d %H%M%S}.json"
+    ans = json.loads(req_vault.files[name])
+    ok(len(ans["options"]) == 3 and ans["error"] is None and ans["action"] == "reply", "the answer is written next to the feed, named by post and time")
+    ok(f"{D.FEED}/requests/2200000000000000009.json" not in req_vault.files and f"{D.FEED}/requests/readme.txt" in req_vault.files, "the request is removed, other files stay")
+    ok(D.answer_requests(req_vault, now) == 0, "nothing left to answer")
+
+    def broken(**kw):
+        raise RuntimeError("model is down")
+
+    D.final_message = broken
+    req_vault.files[f"{D.FEED}/requests/2200000000000000010.json"] = json.dumps({"post": post})
+    D.answer_requests(req_vault, now)
+    bad = json.loads(req_vault.files[f"{D.FEED}/replies/2200000000000000010 {now:%Y-%m-%d %H%M%S}.json"])
+    ok(bad["options"] == [] and "model is down" in bad["error"] and f"{D.FEED}/requests/2200000000000000010.json" not in req_vault.files,
+       "a failed request is answered with the reason, not left waiting")
+    D.final_message = real_final
+
+    found = D.find_post(req_vault, "https://x.com/linus_dev/status/2200000000000000009?s=20")
+    ok(found and found["handle"] == "linus_dev" and D.find_post(req_vault, "2200000000000000777") is None and D.find_post(req_vault, "nope") is None,
+       "a logged post is found by link or id")
+    ok(D.DRAFTS == 3, "three drafts per pick by default")
     print(f"all {passed} digest checks passed")
 
 
