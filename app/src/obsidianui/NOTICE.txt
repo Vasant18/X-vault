@@ -1,0 +1,2 @@
+Files in this folder come from ObsidianUI (https://www.obsidianui.dev, MIT licence): the Analytics Dashboard block.
+analytics-dashboard.css, icons.tsx, number-animation.* are unchanged; ui.tsx is trimmed to the pieces this app uses.
