@@ -1,0 +1,12 @@
+node_modules/
+.DS_Store
+__pycache__/
+
+# the digest's private settings and working files
+digest/.venv/
+digest/config.json
+digest/profile.md
+digest/state.json
+digest/*.log
+digest/scheduler.out
+digest/scheduler.err

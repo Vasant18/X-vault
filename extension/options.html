@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connection and folders · X-vault</title>
+<link rel="icon" href="icons/icon-32.png">
+<link rel="stylesheet" href="theme.css">
+<style>
+.set-top { background: var(--surface); border-bottom: 1px solid var(--line); }
+.set-top div { max-width: 760px; margin: 0 auto; padding: 0 24px; height: 56px; display: flex; align-items: center; justify-content: space-between; }
+.set-wrap { max-width: 760px; margin: 0 auto; padding: 28px 24px 120px; }
+.set-wrap .statement { margin-bottom: 24px; }
+.set { padding: 22px 24px 24px; margin-bottom: 16px; }
+.set .h2 { font-size: 16px; }
+.set .why { color: var(--muted); max-width: 64ch; margin: 4px 0 4px; }
+.set label { display: block; font-weight: 600; margin: 16px 0 6px; }
+.set .hint { color: var(--muted); font-size: 12.5px; max-width: 64ch; margin-top: 6px; }
+.set .check { display: flex; align-items: flex-start; gap: 10px; font-weight: 600; margin-top: 16px; cursor: pointer; }
+.set .check input { width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--cobalt); flex: none; }
+.set .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.set .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 16px; }
+.set textarea.field { resize: vertical; min-height: 76px; }
+.set-row { display: flex; align-items: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); }
+.bar div { max-width: 760px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 12px; }
+#out { color: var(--muted); font-size: 13px; }
+#out.bad { color: var(--red); }
+#out.good { color: var(--green); }
+@media (max-width: 640px) { .set .two, .set .three { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="set-top"><div>
+  <a class="brand" href="ui/dashboard.html"><img src="icons/icon-48.png" alt="">X-vault</a>
+  <a class="btn btn-quiet" href="ui/dashboard.html">Back to the dashboard</a>
+</div></header>
+
+<main class="set-wrap">
+  <h1 class="statement">Connection and folders</h1>
+
+  <section class="panel set" aria-labelledby="s-conn">
+    <h2 id="s-conn" class="h2">Obsidian</h2>
+    <p class="why">Notes are written through the Local REST API plugin. It listens only on this computer.</p>
+    <label for="baseUrl">Address</label>
+    <input id="baseUrl" class="field" placeholder="http://127.0.0.1:27123">
+    <p class="hint">Use the plain HTTP port (27123). Turn it on in Obsidian, Settings, Local REST API, "Enable Non-encrypted (HTTP) Server".</p>
+    <label for="apiKey">API key</label>
+    <input id="apiKey" class="field" type="password" placeholder="From Obsidian, Settings, Local REST API">
+    <div class="set-row"><button id="test" class="btn" type="button">Test the connection</button></div>
+  </section>
+
+  <section class="panel set" aria-labelledby="s-bm">
+    <h2 id="s-bm" class="h2">Bookmarks</h2>
+    <p class="why">Every post you bookmark on X becomes one note.</p>
+    <label for="folder">Vault folder</label>
+    <input id="folder" class="field" placeholder="X Bookmarks">
+    <div class="two">
+      <div><label for="noteFrontmatter">Extra frontmatter lines (optional)</label><textarea id="noteFrontmatter" class="field" rows="3" placeholder="status: unread"></textarea></div>
+      <div><label for="noteBlock">Extra text in every note (optional)</label><textarea id="noteBlock" class="field" rows="3" placeholder="## My notes"></textarea></div>
+    </div>
+    <p class="hint">The frontmatter lines go into the YAML header of every new note. The text goes between the header and the post. Use them for your own vault conventions, such as a status field or a section for your notes.</p>
+  </section>
+
+  <section class="panel set" aria-labelledby="s-au">
+    <h2 id="s-au" class="h2">Authors saved in full</h2>
+    <p class="why">Every post by these accounts that loads in X is saved. Open their profile and scroll. Threads are joined into one note; replies to other people and reposts are skipped.</p>
+    <div class="two">
+      <div><label for="authors">Handles, one per line</label><textarea id="authors" class="field" rows="3" placeholder="a_handle"></textarea></div>
+      <div><label for="authorFolder">Vault folder</label><input id="authorFolder" class="field" placeholder="X Authors"></div>
+    </div>
+  </section>
+
+  <section class="panel set" aria-labelledby="s-feed">
+    <h2 id="s-feed" class="h2">Feed and reply digest</h2>
+    <p class="why">Logs the posts in your Home timeline so the digest job can pick the ones worth a reply. Ads are dropped; reposts are saved as the original post.</p>
+    <label class="check"><input type="checkbox" id="feedEnabled"><span>Log my Home and Following feed</span></label>
+    <label class="check"><input type="checkbox" id="feedRefresh"><span>Refresh a pinned x.com/home tab in the background</span></label>
+    <p class="hint">Reloads the tab (opens a pinned one if there is none), switches between For you and Following, and scrolls six screens. It never runs while you are looking at that tab. This is automated activity on your account, so keep the interval long.</p>
+    <div class="three">
+      <div><label for="feedEvery">Refresh every (minutes)</label><input id="feedEvery" class="field" type="number" min="10" placeholder="30"></div>
+      <div><label for="feedQuietStart">Quiet from (hour)</label><input id="feedQuietStart" class="field" type="number" min="0" max="23" placeholder="1"></div>
+      <div><label for="feedQuietEnd">Quiet until (hour)</label><input id="feedQuietEnd" class="field" type="number" min="0" max="23" placeholder="7"></div>
+    </div>
+    <label for="feedFolder">Vault folder</label>
+    <input id="feedFolder" class="field" placeholder="X Feed">
+  </section>
+
+  <section class="panel set" aria-labelledby="s-clean">
+    <h2 id="s-clean" class="h2">Daily cleanup</h2>
+    <p class="why">Once a day the digests and logged posts are deleted from the feed folder. You always get a warning first, as a notification on this computer and a notice in the dashboard.</p>
+    <label class="check"><input type="checkbox" id="cleanupEnabled"><span>Delete the feed every day</span></label>
+    <div class="three">
+      <div><label for="cleanupTime">Delete at</label><input id="cleanupTime" class="field" type="time"></div>
+      <div><label for="cleanupWarnMin">Warn before (minutes)</label><input id="cleanupWarnMin" class="field" type="number" min="5" max="180" placeholder="30"></div>
+      <div><label for="archiveFolder">Folder for kept digests</label><input id="archiveFolder" class="field" placeholder="X Feed Archive"></div>
+    </div>
+    <p class="hint">If Chrome or Obsidian is closed at that time, the warning and the cleanup happen when both are open again. Logged posts from the last 3 hours stay one more day, so the next digest can still read them.</p>
+    <div class="set-row"><button id="notifyTest" class="btn" type="button">Send a test notification</button><span id="notifyOut" class="muted small"></span></div>
+  </section>
+</main>
+
+<div class="bar"><div>
+  <button id="save" class="btn btn-primary" type="button">Save settings</button>
+  <span id="out" role="status"></span>
+</div></div>
+<script src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+/* Look of the plain Settings page (options.html). It follows the dashboard: the same neutral
+   surfaces, Inter, and the accent and light/dark choice made in the dashboard's Settings. */
+@font-face { font-family: 'Inter Variable'; src: url('ui/assets/inter-latin-wght-normal.woff2') format('woff2-variations'); font-weight: 100 900; font-display: swap; }
+
+:root {
+  --accent: #4c9bff;
+  --paper: #f6f6f7; --surface: #ffffff; --ink: #18181b; --muted: #5d5d64; --faint: #9a9aa1; --line: #e3e3e6;
+  --cobalt: color-mix(in oklab, var(--accent) 72%, black); --cobalt-deep: color-mix(in oklab, var(--accent) 60%, black);
+  --cobalt-wash: color-mix(in srgb, var(--accent) 14%, transparent); --on-cobalt: #ffffff; --dot: #d6d6da;
+  --amber: #b45309; --amber-wash: #fff4de; --amber-line: #efd5a0;
+  --green: #15803d; --green-wash: #e6f5ec; --red: #b91c1c; --red-wash: #fcedeb;
+  --r: 14px; --r-s: 9px;
+  color-scheme: light;
+}
+.dark {
+  --paper: #0b0b0c; --surface: #1a1a18; --ink: #f4f4f5; --muted: #a3a3a8; --faint: #6c6c72; --line: #2b2b2d;
+  --cobalt: var(--accent); --cobalt-deep: color-mix(in oklab, var(--accent) 82%, white);
+  --amber: #f2b54a; --amber-wash: #2a2113; --amber-line: #5b4722;
+  --green: #34d27b; --green-wash: #10291f; --red: #f07a6a; --red-wash: #33191a;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 400 14.5px/1.5 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-feature-settings: 'cv11';
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p { margin: 0; }
+a { color: var(--cobalt); text-decoration: none; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; border-radius: 4px; }
+[hidden] { display: none !important; }
+
+/* ---- type ---- */
+.statement { font-weight: 600; font-size: 33px; line-height: 1.15; letter-spacing: -0.022em; }
+.lede { color: var(--muted); font-size: 15px; max-width: 62ch; margin-top: 8px; }
+.h2 { font-weight: 600; font-size: 15px; letter-spacing: -0.005em; }
+.small { font-size: 12.5px; }
+.muted { color: var(--muted); }
+.num { font-weight: 600; }
+
+/* ---- controls ---- */
+.btn {
+  appearance: none; font: inherit; font-weight: 600; font-size: 13px; line-height: 1; cursor: pointer;
+  padding: 9px 13px; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+}
+.btn:hover { border-color: var(--faint); }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn-primary { background: color-mix(in oklab, var(--accent) 82%, black); border-color: transparent; color: #fff; }
+.btn-primary:hover { background: var(--accent); border-color: transparent; text-decoration: none; }
+.btn-quiet { border-color: transparent; background: transparent; color: var(--cobalt); padding-left: 6px; padding-right: 6px; }
+.btn-quiet:hover { border-color: transparent; text-decoration: underline; }
+a.btn { display: inline-block; }
+.field {
+  font: inherit; font-size: 13.5px; color: var(--ink); background: var(--surface); width: 100%;
+  border: 1px solid var(--line); border-radius: var(--r-s); padding: 9px 11px;
+}
+.field:hover { border-color: var(--faint); }
+.field::placeholder { color: var(--faint); }
+select.field { width: auto; padding-right: 28px; }
+
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); padding: 2px; }
+.seg button { appearance: none; border: 0; background: transparent; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--cobalt-wash); color: var(--cobalt-deep); }
+
+.pill { display: inline-block; font-size: 12px; line-height: 1; padding: 5px 8px; border-radius: 999px; background: var(--cobalt-wash); color: var(--cobalt-deep); white-space: nowrap; }
+.pill-plain { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+
+.state { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); }
+.state::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+.state.ok::before { background: var(--green); }
+.state.bad::before { background: var(--red); }
+.state.bad { color: var(--red); }
+
+/* ---- surfaces ---- */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.rule { border: 0; border-top: 1px solid var(--line); margin: 0; }
+.kv { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.kv:last-child { border-bottom: 0; }
+.kv span:first-child { color: var(--muted); }
+.kv b { font-weight: 600; text-align: right; white-space: nowrap; }
+
+/* ---- notices ---- */
+.notice {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 12px 14px; border-radius: var(--r-s);
+  border: 1px solid var(--line); background: var(--surface); border-left-width: 4px;
+}
+.notice + .notice { margin-top: 8px; }
+.notice p { flex: 1 1 240px; min-width: 0; }
+.notice .when { color: var(--muted); }
+.notice-warning { background: var(--amber-wash); border-color: var(--amber-line); border-left-color: var(--amber); color: var(--amber); }
+.notice-warning .when { color: inherit; opacity: .8; }
+.notice-done { border-left-color: var(--green); }
+.notice-error { background: var(--red-wash); border-left-color: var(--red); color: var(--red); }
+.notice .btn-quiet { color: inherit; }
+
+/* ---- brand ---- */
+.brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 600; font-size: 14px; color: var(--ink); white-space: nowrap; }
+.brand img { width: 22px; height: 22px; display: block; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
