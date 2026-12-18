@@ -55,7 +55,7 @@ Linux; the digest's installer is for macOS, with a cron line for Linux below.
 
 ## Install (about 5 minutes)
 
-1. **Get the code.** `git clone https://github.com/Vasant18/x-vault.git` (or download the ZIP).
+1. **Get the code.** `git clone https://github.com/Vasant18/X-vault.git` (or download the ZIP).
 2. **Obsidian.** Settings → Community plugins → install and enable **Local REST API**. In its
    settings turn on **Enable Non-encrypted (HTTP) Server** and copy the **API key**.
 3. **Chrome.** Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and
@@ -125,7 +125,7 @@ people and reposts are skipped.
    ./install-macos.sh                     # creates .venv and a job that runs every 3 hours
    ```
    On Linux: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`, then a cron
-   line such as `0 */3 * * * cd /path/to/x-vault/digest && .venv/bin/python digest.py`.
+   line such as `0 */3 * * * cd /path/to/X-vault/digest && .venv/bin/python digest.py`.
 3. Open **Replies** in the dashboard. Pick a post, edit the draft, press **Reply on X**. X opens
    with your text filled in; you post it yourself.
 
