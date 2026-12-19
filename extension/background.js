@@ -86,7 +86,11 @@ async function refreshFeed() {
     if (w.focused) return;
   }
   if (tab) await chrome.tabs.reload(tab.id);
-  else tab = await chrome.tabs.create({ url: 'https://x.com/home', pinned: true, active: false });
+  else {
+    // Chrome can run with no window open; a tab cannot be created then, so wait for the next alarm.
+    if (!(await chrome.windows.getAll({ windowTypes: ['normal'] })).length) return;
+    tab = await chrome.tabs.create({ url: 'https://x.com/home', pinned: true, active: false });
+  }
   const cycle = (s.feedCycle || 0) + 1;
   await chrome.storage.local.set({
     feedCycle: cycle, feedLastRefresh: new Date().toISOString(),
