@@ -13,8 +13,10 @@ Everything runs on your own computer. Nothing is ever posted for you.
 - **Bookmarks, saved for you.** Click Bookmark on X and a Markdown note appears in your vault a
   few seconds later: the full text, the quoted post, links, media and counts. Bookmarks made on
   your phone are picked up when you open the Bookmarks page in Chrome.
-- **A dashboard.** How much you saved and when, your topics, the authors you save most, search
-  across everything, and one click to open a post on X or its note in Obsidian.
+- **A dashboard.** How much you saved and when, your topics as a map, the authors you save most,
+  and one click to open a post on X or its note in Obsidian. Press **Cmd/Ctrl+K** to search
+  bookmarks, feed posts, topics and authors from one box. Hover a handle to see what you have
+  saved from that account. Each day the overview brings back one older post from your vault.
 - **Reply drafts (optional).** The extension logs the posts in your Home timeline. Every 3 hours a
   small script asks Claude which ones are worth a reply and writes three drafts for each, in your
   voice and from different angles. Every other logged post is listed too: press **Write 3 options**
@@ -26,11 +28,13 @@ Everything runs on your own computer. Nothing is ever posted for you.
 - **A feed that cleans up after itself.** The logged posts and digests are deleted once a day. You
   get a warning first and one button to keep what you want.
 
-| Replies, with the reply options in the side panel | Topics | Popup |
+| Replies, with every reply option in the side panel | Topics | Popup |
 |---|---|---|
 | ![Replies](docs/replies.png) | ![Topics](docs/topics.png) | ![Popup](docs/popup.png) |
 
-![All posts from the feed: a post explained on request, then three funny reply options](docs/all-posts.png)
+![Search everything with Cmd/Ctrl+K](docs/search.png)
+
+![All posts from the feed: three funny reply options written on request for one of them](docs/all-posts.png)
 
 The screenshots use invented accounts and posts.
 
@@ -244,8 +248,9 @@ put them in `extension/defaults.local.json`, for example `{"folder": "Reading/X"
 The keys are the ones the settings page saves; the file only fills what is not set yet, and Git
 ignores it.
 
-The dashboard is built on the Analytics Dashboard block of [ObsidianUI](https://www.obsidianui.dev)
-(MIT); see `app/src/obsidianui/NOTICE.txt`. Fonts: Inter and JetBrains Mono, bundled.
+The dashboard starts from the Analytics Dashboard block of [ObsidianUI](https://www.obsidianui.dev)
+(MIT) and uses its command palette, hover card and loader components; see
+`app/src/obsidianui/NOTICE.txt`. Fonts: Inter, JetBrains Mono and Doto (OFL), bundled.
 
 ## Drops
 
