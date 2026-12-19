@@ -1,0 +1,3 @@
+/* The dashboard's own styles, in one layer below Tailwind's utilities (see styles/tailwind.css). */
+@import "../obsidianui/analytics-dashboard.css" layer(app);
+@import "./extra.css" layer(app);

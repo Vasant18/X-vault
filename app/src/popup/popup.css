@@ -20,8 +20,7 @@ body { width: 360px; }
 .obsidian-analytics-dashboard.popup .banner p { flex-basis: 100%; }
 .obsidian-analytics-dashboard.popup button.stat { width: 100%; text-align: left; cursor: pointer; color: inherit; }
 .obsidian-analytics-dashboard.popup .pop-hero-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 4px 0 6px; }
-.obsidian-analytics-dashboard.popup .pop-total { font-size: 40px; font-weight: 600; line-height: 1.1; letter-spacing: -0.03em; color: rgb(var(--ad-ink)); font-variant-numeric: tabular-nums; }
-.obsidian-analytics-dashboard.popup .pop-hero .spark { width: 100%; height: 38px; }
+.obsidian-analytics-dashboard.popup .pop-total { font-size: 46px; line-height: 1.05; color: rgb(var(--ad-ink)); }
 .obsidian-analytics-dashboard.popup .pop-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .obsidian-analytics-dashboard.popup .pop-pair .stat-value { display: block; margin: 6px 0 2px; }
 .obsidian-analytics-dashboard.popup .pop-sub { font-size: 12.5px; line-height: 17px; color: var(--text-3); }
@@ -45,3 +44,14 @@ body { width: 360px; }
 .obsidian-analytics-dashboard.popup .pop-open { justify-content: center; gap: 7px; width: 100%; height: 38px; margin-top: 3px; }
 .obsidian-analytics-dashboard.popup .pop-foot { display: flex; justify-content: space-between; padding: 4px 4px 2px; }
 .obsidian-analytics-dashboard.popup .pop-foot .link-more { font-size: 12.5px; }
+/* The same colours as the dashboard, behind soft glass cards. */
+.obsidian-analytics-dashboard.popup {
+  background:
+    radial-gradient(120% 70% at 100% 0%, color-mix(in oklch, var(--accent) 46%, transparent), transparent 70%),
+    radial-gradient(110% 70% at 0% 100%, color-mix(in oklch, var(--tone-2) 40%, transparent), transparent 70%),
+    var(--ad-window);
+}
+.obsidian-analytics-dashboard.popup :is(.stat, .pop-pick) { border-radius: 18px; }
+.obsidian-analytics-dashboard.popup .pop-pick { background-color: var(--glass); box-shadow: inset 0 0 0 1px var(--glass-rim), inset 0 1px 0 var(--glass-shine); }
+.obsidian-analytics-dashboard.popup .pop-open { border-radius: 999px; height: 40px; color: #fff; background: linear-gradient(180deg, color-mix(in oklch, var(--accent), white 14%), color-mix(in oklch, var(--accent), black 10%)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 8px 20px -10px var(--accent); transition: filter 160ms ease, transform 160ms ease; }
+.obsidian-analytics-dashboard.popup .pop-open:hover { filter: brightness(1.08); }

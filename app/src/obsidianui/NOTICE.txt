@@ -1,2 +1,5 @@
-Files in this folder come from ObsidianUI (https://www.obsidianui.dev, MIT licence): the Analytics Dashboard block.
-analytics-dashboard.css, icons.tsx, number-animation.* are unchanged; ui.tsx is trimmed to the pieces this app uses.
+Files in this folder come from ObsidianUI (https://www.obsidianui.dev, MIT licence).
+The Analytics Dashboard block: analytics-dashboard.css, icons.tsx, number-animation.* are unchanged; ui.tsx is trimmed to the pieces this app uses.
+From the component registry, unchanged: dialog.tsx, hover-card.tsx, kbd.tsx, skeleton.tsx, loaders-gooey-blobs.tsx.
+command.tsx imports the dialog from this folder.
+sonner.tsx takes its theme as a prop (the registry version reads it from next-themes).

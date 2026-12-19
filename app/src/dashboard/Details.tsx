@@ -1,13 +1,16 @@
-// Side panel. For a post from the feed: the post, why it was picked (if it was), questions about
-// it, and the reply options, which can be edited here before one opens in X's own compose box. For a bookmark:
-// what the note holds and the two places to open it. Nothing is ever posted from here.
+// Side panel. For a post from the feed: the post, every reply option with its full text, why it
+// was picked (if it was) and questions about it; the chosen option can be edited below before it
+// opens in X's own compose box. For a bookmark: what the note holds and the two places to open
+// it. Nothing is ever posted from here.
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type RefObject } from "react";
-import { ago, clock, compact, composeUrl, firstLine, longDate, pickStats, postTime, PRIORITY_LABEL, topicName, type Target } from "@/lib/model";
-import { NO_OPTIONS, type PostPayload } from "@/lib/store";
+import { ago, clock, compact, composeUrl, longDate, pickStats, postTime, PRIORITY_LABEL, topicName, type Target } from "@/lib/model";
+import { NO_OPTIONS, type Options, type PostPayload } from "@/lib/store";
 import { V, type Row } from "@/lib/vault";
 import { PanelIcon, TriangleIcon } from "@/obsidianui/icons";
-import { Segmented } from "@/obsidianui/ui";
+import { LoaderGooeyBlobs } from "@/obsidianui/loaders-gooey-blobs";
+import { Handle } from "./AuthorCard";
 import { useDash } from "./context";
+import { Button, PrimaryButton, Seg } from "./glass";
 import { CopyIcon, ExternalIcon, FeedIcon, Monogram, NoteIcon, priorityKind, QuoteIcon, ReplyIcon, SparkIcon } from "./parts";
 
 export type Phase = "in" | "out" | "pre";
@@ -67,85 +70,180 @@ export function Details({ target, row, phase, open, visible, panelRef, hideRef, 
         </span>
       </header>
 
-      <div className="details-scroll">
-        <div className="details-body enter" style={{ "--i": 2 } as CSSProperties}>
-          <div className="details-swap" data-phase={phase}>
-            {target ? <TargetBody target={target} /> : row ? <BookmarkBody row={row} /> : null}
+      {target ? (
+        <TargetPanel key={target.id} target={target} phase={phase} />
+      ) : row ? (
+        <>
+          <div className="details-scroll">
+            <div className="details-body">
+              <div className="details-swap" data-phase={phase}>
+                <BookmarkBody row={row} />
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
-
-      <div className="enter composer-slot" style={{ "--i": 3 } as CSSProperties}>
-        {target ? <ReplyComposer key={target.id} target={target} /> : row ? <BookmarkActions row={row} /> : null}
-      </div>
+          <div className="composer-slot">
+            <BookmarkActions row={row} />
+          </div>
+        </>
+      ) : null}
     </aside>
   );
 }
 
-function TargetBody({ target }: { target: Target }) {
+type Choice = number | "custom";
+type Drafts = {
+  choices: Target["drafts"];
+  choice: Choice;
+  setChoice: (c: Choice) => void;
+  action: "reply" | "quote";
+  setAction: (a: "reply" | "quote") => void;
+  value: string;
+  setValue: (text: string) => void;
+  asked: Options;
+  write: (note: string) => void;
+};
+
+/** The reply options of one post and which of them is in the box. */
+function useDrafts(target: Target): Drafts {
+  const { store } = useDash();
+  const { loadOptions, requestOptions } = store;
+  const asked = store.options[target.id] ?? NO_OPTIONS;
+  const choices = useMemo(() => [...target.drafts, ...asked.items], [target.drafts, asked.items]);
+  const [action, setAction] = useState<"reply" | "quote">(target.action);
+  const [choice, setChoice] = useState<Choice>(choices.length ? 0 : "custom");
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const waiting = useRef(false);
+  const count = useRef(choices.length);
+
+  useEffect(() => {
+    loadOptions(target.id);
+  }, [loadOptions, target.id]);
+
+  // Fresh options take the box: the first of a set that was just asked for, or the first one
+  // found for a post that had none (unless something is already typed under "Write my own").
+  useEffect(() => {
+    const before = count.current;
+    count.current = choices.length;
+    if (choices.length <= before) return;
+    if (waiting.current) {
+      waiting.current = false;
+      setChoice(before);
+    } else if (before === 0) setChoice((c) => (c === "custom" && !edits.custom ? 0 : c));
+  }, [choices.length, edits.custom]);
+
+  return {
+    choices,
+    choice,
+    setChoice,
+    action,
+    setAction,
+    value: edits[String(choice)] ?? (choice === "custom" ? "" : (choices[choice]?.text ?? "")),
+    setValue: (text) => setEdits((all) => ({ ...all, [String(choice)]: text })),
+    asked,
+    write(note) {
+      waiting.current = true;
+      requestOptions({ id: target.id, action, note, post: payload(target) });
+    },
+  };
+}
+
+function TargetPanel({ target, phase }: { target: Target; phase: Phase }) {
+  const drafts = useDrafts(target);
+  return (
+    <>
+      <div className="details-scroll">
+        <div className="details-body">
+          <div className="details-swap" data-phase={phase}>
+            <TargetBody target={target} drafts={drafts} />
+          </div>
+        </div>
+      </div>
+      <div className="composer-slot">
+        <ReplyComposer target={target} drafts={drafts} />
+      </div>
+    </>
+  );
+}
+
+const LONG_POST = 420;
+
+function TargetBody({ target, drafts }: { target: Target; drafts: Drafts }) {
   const { store } = useDash();
   const { pick, post } = target;
+  const [whole, setWhole] = useState(false);
   const stats = pick ? pickStats(pick.stats) : null;
   const seen = post ? [post.likes, post.replies, post.views].map(compact) : [stats?.likes, stats?.replies, stats?.views];
-  const counts = [seen[0] && `${seen[0]} likes`, seen[1] && `${seen[1]} replies`, seen[2] && `${seen[2]} views`].filter(Boolean).join(", ");
+  const counts = [
+    [seen[0], "likes"],
+    [seen[1], "replies"],
+    [seen[2], "views"],
+  ].filter(([n]) => n);
   const about = post
     ? [post.followers != null && `${compact(post.followers)} followers`, post.following && "you follow", post.repostedBy && `reposted by @${post.repostedBy}`, post.replyTo && `replying to @${post.replyTo}`].filter(Boolean)
     : (pick?.meta ?? []);
   const Icon = pick ? (pick.action === "quote" ? QuoteIcon : ReplyIcon) : FeedIcon;
+  const long = target.text.length > LONG_POST;
   return (
     <>
       <p className="status" data-kind={pick ? priorityKind(pick.priority) : "open"}>
         <Icon size={15} />
         {pick ? PRIORITY_LABEL[pick.priority] : "From your feed"}
       </p>
-      <h2 className="details-title">{firstLine(target.text || target.quoted?.text || "Media only", 84)}</h2>
 
-      <dl className="kv">
-        <div>
-          <dt>Author</dt>
-          <dd>
-            <Monogram name={target.handle} size={22} />@{target.handle}
-          </dd>
-        </div>
-        <div>
-          <dt>Posted</dt>
-          <dd>{post ? ago(postTime(post), store.now) : `${pick!.age} before ${clock(pick!.digestAt)}`}</dd>
-        </div>
-        {counts && (
-          <div>
-            <dt>Seen by</dt>
-            <dd>{counts}</dd>
+      <article className="post">
+        <header className="post-head">
+          <Monogram name={target.handle} size={40} />
+          <div className="post-who">
+            <Handle handle={target.handle} className="post-handle" />
+            {about.length > 0 && <span className="post-about">{about.join(", ")}</span>}
           </div>
+          <span className="post-when">{post ? ago(postTime(post), store.now) : `${pick!.age} before ${clock(pick!.digestAt)}`}</span>
+        </header>
+        <div className="post-text" data-size={target.text.length < 140 && !target.quoted ? "big" : undefined} data-clamped={long && !whole}>
+          {target.text ? (
+            target.text.split(/\n{2,}/).map((para, i) => (
+              <p key={i} className="pre">
+                {para}
+              </p>
+            ))
+          ) : (
+            <p className="post-none">Media only</p>
+          )}
+          {target.quoted && (
+            <blockquote className="quoted">
+              <b>@{target.quoted.handle}</b>
+              {target.quoted.text}
+            </blockquote>
+          )}
+        </div>
+        {long && (
+          <button type="button" className="link-more post-more" aria-expanded={whole} onClick={() => setWhole((w) => !w)}>
+            {whole ? "Show less" : "Show the whole post"}
+          </button>
         )}
-        {about.length > 0 && (
-          <div>
-            <dt>About</dt>
-            <dd>{about.join(", ")}</dd>
-          </div>
+        {counts.length > 0 && (
+          <ul className="post-stats">
+            {counts.map(([n, word]) => (
+              <li key={word}>
+                <b>{n}</b>
+                {word}
+              </li>
+            ))}
+          </ul>
         )}
-      </dl>
+      </article>
 
-      <Disclosure key={`t-${target.id}`} title="Post">
-        {target.text.split(/\n{2,}/).map((para, i) => (
-          <p key={i} className="pre">
-            {para}
-          </p>
-        ))}
-        {target.quoted && (
-          <blockquote className="quoted">
-            <b>@{target.quoted.handle}</b>
-            {target.quoted.text}
-          </blockquote>
-        )}
+      <Disclosure title={drafts.choices.length ? `Reply options (${drafts.choices.length})` : "Reply options"}>
+        <OptionList drafts={drafts} />
       </Disclosure>
       {pick?.why && (
-        <Disclosure key={`w-${target.id}`} title="Why this one">
+        <Disclosure title="Why this one">
           <p>{pick.why}</p>
         </Disclosure>
       )}
       {canAsk(target) && (
-        <Disclosure key={`q-${target.id}`} title="Ask about this post">
-          <AskAbout key={target.id} target={target} />
+        <Disclosure title="Ask about this post">
+          <AskAbout target={target} />
         </Disclosure>
       )}
     </>
@@ -182,7 +280,8 @@ function AskAbout({ target }: { target: Target }) {
         </div>
       ))}
       {state.asking && (
-        <p className="ask-note" role="status">
+        <p className="ask-note ask-wait" role="status">
+          <LoaderGooeyBlobs size={7} color="var(--accent)" aria-label="Reading" />
           Reading the post. This takes about 10 seconds.
         </p>
       )}
@@ -209,9 +308,9 @@ function AskAbout({ target }: { target: Target }) {
           Your question about this post
         </label>
         <input id={`${uid}-question`} className="ask-input" value={question} placeholder="Or ask your own question" disabled={state.asking} onChange={(e) => setQuestion(e.target.value)} />
-        <button type="submit" className="btn press ask-btn" disabled={state.asking || !question.trim()}>
+        <Button type="submit" size="sm" disabled={state.asking || !question.trim()}>
           {state.asking ? "Asking" : "Ask"}
-        </button>
+        </Button>
       </form>
     </div>
   );
@@ -219,90 +318,79 @@ function AskAbout({ target }: { target: Target }) {
 
 const sentence = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
 
-/** The reply options for one post, a box to write your own, and the button that asks for more. */
-function ReplyComposer({ target }: { target: Target }) {
+/** Every reply option with its full text. The chosen one goes into the box below. */
+function OptionList({ drafts }: { drafts: Drafts }) {
+  const { choices, choice, setChoice, asked, action } = drafts;
+  const listRef = useRef<HTMLDivElement>(null);
+  const shown = useRef(choices.length);
+
+  // A set that just arrived is brought into view.
+  useEffect(() => {
+    if (choices.length > shown.current) listRef.current?.querySelector('[aria-checked="true"]')?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    shown.current = choices.length;
+  }, [choices.length, choice]);
+
+  return (
+    <div ref={listRef} className="opts" role="radiogroup" aria-label="Which draft">
+      {choices.map((c, i) => (
+        <button key={i} type="button" role="radio" aria-checked={choice === i} className="opt press" onClick={() => setChoice(i)}>
+          <span className="opt-head">
+            <i>{i + 1}</i>
+            <b>{c.label ? sentence(c.label) : `Option ${i + 1}`}</b>
+            <span className="opt-len" data-over={c.text.length > X_LIMIT}>
+              {c.text.length}
+            </span>
+          </span>
+          <span className="opt-text">{c.text}</span>
+        </button>
+      ))}
+      {asked.busy && (
+        <div className="opt opt-wait" role="status">
+          <LoaderGooeyBlobs size={8} color="var(--accent)" aria-label="Writing" />
+          <span>Writing three {action === "quote" ? "quote posts" : "replies"} from different angles. This takes about 10 seconds.</span>
+        </div>
+      )}
+      {!choices.length && !asked.busy && <p className="opt-none">No drafts for this post yet. Pick a tone below and press "Write 3 options", or write your own.</p>}
+      <button type="button" role="radio" aria-checked={choice === "custom"} className="opt opt-custom press" onClick={() => setChoice("custom")}>
+        Write my own
+      </button>
+    </div>
+  );
+}
+
+/** The chosen draft, ready to edit and open on X, and the button that asks for more. */
+function ReplyComposer({ target, drafts }: { target: Target; drafts: Drafts }) {
   const { uid, toast, store } = useDash();
-  const { loadOptions, requestOptions } = store;
-  const asked = store.options[target.id] ?? NO_OPTIONS;
-  const choices = useMemo(() => [...target.drafts, ...asked.items], [target.drafts, asked.items]);
-  const [action, setAction] = useState<"reply" | "quote">(target.action);
-  const [choice, setChoice] = useState<number | "custom">(choices.length ? 0 : "custom");
-  const [edits, setEdits] = useState<Record<string, string>>({});
+  const { choices, choice, action, setAction, value, setValue, asked, write } = drafts;
   const [note, setNote] = useState("");
   const [tones, setTones] = useState<string[]>([]);
-  const waiting = useRef(false);
-  const count = useRef(choices.length);
-  const optsRef = useRef<HTMLDivElement>(null);
   const inputId = `${uid}-composer`;
-
-  // The chosen option stays in view when the list of options is longer than its box.
-  useEffect(() => {
-    const chosen = optsRef.current?.querySelector<HTMLElement>('[aria-checked="true"]');
-    const box = optsRef.current;
-    if (chosen && box) box.scrollTop = Math.max(0, chosen.offsetTop - box.offsetTop - 34);
-  }, [choice, choices.length]);
-
-  useEffect(() => {
-    loadOptions(target.id);
-  }, [loadOptions, target.id]);
-
-  // Fresh options take the box: the first of a set that was just asked for, or the first one
-  // found for a post that had none (unless something is already typed under Custom).
-  useEffect(() => {
-    const before = count.current;
-    count.current = choices.length;
-    if (choices.length <= before) return;
-    if (waiting.current) {
-      waiting.current = false;
-      setChoice(before);
-    } else if (before === 0) setChoice((c) => (c === "custom" && !edits.custom ? 0 : c));
-  }, [choices.length, edits.custom]);
-
-  const value = edits[String(choice)] ?? (choice === "custom" ? "" : (choices[choice]?.text ?? ""));
   const hasValue = value.trim().length > 0;
   const url = hasValue ? composeUrl(target, action, value.trim()) : null;
+  const label = choice === "custom" ? "Your own" : choices[choice]?.label ? sentence(choices[choice].label) : `Option ${choice + 1}`;
 
   function submit(e: FormEvent) {
     e.preventDefault();
     if (url) window.open(url, "_blank", "noopener,noreferrer");
   }
 
-  function write() {
-    waiting.current = true;
-    const wanted = [...TONES.filter((t) => tones.includes(t.id)).map((t) => t.note), note.trim()].filter(Boolean).join("; ");
-    requestOptions({ id: target.id, action, note: wanted, post: payload(target) });
-  }
+  const ask = () => write([...TONES.filter((t) => tones.includes(t.id)).map((t) => t.note), note.trim()].filter(Boolean).join("; "));
 
   return (
     <form className="composer draft" onSubmit={submit} data-has-value={hasValue}>
       <div className="draft-top">
-        <span className="draft-label">{choices.length ? `${choices.length} options` : "No options yet"}</span>
-        <Segmented label="Reply or quote post" options={ACTIONS} value={action} onChange={setAction} className="seg-mini" />
-      </div>
-
-      <div ref={optsRef} className="opts" role="radiogroup" aria-label="Which draft">
-        {choices.map((c, i) => (
-          <button key={i} type="button" role="radio" aria-checked={choice === i} className="opt press" onClick={() => setChoice(i)}>
-            <i>{i + 1}</i>
-            {c.label ? sentence(c.label) : `Option ${i + 1}`}
-          </button>
-        ))}
-        <button type="button" role="radio" aria-checked={choice === "custom"} className="opt opt-custom press" onClick={() => setChoice("custom")}>
-          Write my own
-        </button>
+        <span className="draft-label">
+          <span key={label} className="swap-in">
+            {label}
+          </span>
+        </span>
+        <Seg label="Reply or quote post" size="sm" options={ACTIONS} value={action} onChange={setAction} />
       </div>
 
       <label htmlFor={inputId} className="sr-only">
         {action === "quote" ? "Quote post" : "Reply"} text
       </label>
-      <textarea
-        id={inputId}
-        className="composer-input"
-        rows={5}
-        value={value}
-        placeholder={choice === "custom" ? "Write your own reply here" : "Write your reply"}
-        onChange={(e) => setEdits((all) => ({ ...all, [String(choice)]: e.target.value }))}
-      />
+      <textarea id={inputId} className="composer-input" rows={4} value={value} placeholder={choice === "custom" ? "Write your own reply here" : "Write your reply"} onChange={(e) => setValue(e.target.value)} />
 
       <div className="composer-row">
         <button
@@ -325,9 +413,9 @@ function ReplyComposer({ target }: { target: Target }) {
         <span className="draft-count" data-over={value.length > X_LIMIT}>
           {value.length}/{X_LIMIT}
         </span>
-        <button type="submit" className="btn btn-primary press" disabled={!url}>
+        <PrimaryButton type="submit" size="sm" disabled={!url}>
           {action === "quote" ? "Quote on X" : "Reply on X"}
-        </button>
+        </PrimaryButton>
       </div>
 
       {canAsk(target) && (
@@ -360,21 +448,15 @@ function ReplyComposer({ target }: { target: Target }) {
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
-                  if (!asked.busy) write();
+                  if (!asked.busy) ask();
                 }
               }}
             />
-            <button type="button" className="btn press ask-btn" disabled={asked.busy} data-busy={asked.busy} onClick={write}>
-              <SparkIcon size={14} />
+            <Button size="sm" icon={<SparkIcon size={15} />} disabled={asked.busy} onClick={ask}>
               {asked.busy ? "Writing" : choices.length ? "Write 3 more" : "Write 3 options"}
-            </button>
+            </Button>
           </div>
         </div>
-      )}
-      {asked.busy && (
-        <p className="ask-note" role="status">
-          Writing three {action === "quote" ? "quote posts" : "replies"} from different angles. This takes about 10 seconds.
-        </p>
       )}
       {asked.error && !asked.busy && (
         <p className="ask-note" data-error="true" role="alert">
@@ -399,7 +481,7 @@ function BookmarkBody({ row }: { row: Row }) {
           <dt>Author</dt>
           <dd>
             <Monogram name={row.h || "?"} size={22} />
-            {row.h ? `@${row.h}` : "Unknown"}
+            <Handle handle={row.h} />
           </dd>
         </div>
         {row.a && row.a.toLowerCase() !== row.h.toLowerCase() && (
@@ -439,15 +521,15 @@ function BookmarkActions({ row }: { row: Row }) {
   return (
     <div className="panel-actions">
       {url && (
-        <a className="btn btn-primary press" href={url} target="_blank" rel="noopener noreferrer">
-          <ExternalIcon size={15} />
-          Open on X
-        </a>
+        <PrimaryButton icon={<ExternalIcon size={15} />} asChild>
+          <a href={url} target="_blank" rel="noopener noreferrer">
+            Open on X
+          </a>
+        </PrimaryButton>
       )}
-      <button type="button" className="btn press" onClick={async () => toast((await store.openNote(row)) ? "Opened in Obsidian" : "Obsidian did not open the note")}>
-        <NoteIcon size={15} />
+      <Button icon={<NoteIcon size={15} />} onClick={async () => ((await store.openNote(row)) ? toast("Opened in Obsidian") : toast("Obsidian did not open the note", "error"))}>
         Open the note
-      </button>
+      </Button>
     </div>
   );
 }

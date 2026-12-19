@@ -1,48 +1,25 @@
 /* What this extension adds on top of ObsidianUI's analytics-dashboard.css. Same scope, same tokens. */
 html, body, #root { height: 100%; margin: 0; }
-body { background: #f6f6f7; }
-.dark body { background: #0b0b0c; }
+body { background: #eef0f4; }
+.dark body { background: #040405; }
 
 .obsidian-analytics-dashboard a { color: inherit; text-decoration: none; }
 .obsidian-analytics-dashboard button { font: inherit; }
 
-/* ───────── Letter avatars ───────── */
+/* ───────── Dot avatars ───────── */
 .obsidian-analytics-dashboard .mono {
-  display: grid;
-  place-items: center;
-  font-weight: 600;
-  line-height: 1;
+  display: block;
+  border-radius: 30%;
   color: var(--c);
-  background: color-mix(in srgb, var(--c) 18%, transparent);
+  background: color-mix(in srgb, var(--c) 16%, transparent);
   outline-color: color-mix(in srgb, var(--c) 30%, transparent);
 }
-.obsidian-analytics-dashboard .avatar-40.mono { font-size: 16px; }
-.obsidian-analytics-dashboard .avatar-32.mono { font-size: 13.5px; }
-.obsidian-analytics-dashboard .avatar-22.mono { font-size: 10.5px; }
+.obsidian-analytics-dashboard .mono svg { display: block; width: 100%; height: 100%; fill: currentColor; }
 
 /* ───────── Rail and bar ───────── */
-.obsidian-analytics-dashboard .rail-icon-wrap { position: relative; display: grid; place-items: center; }
-.obsidian-analytics-dashboard .rail-count {
-  position: absolute;
-  top: -6px;
-  right: -8px;
-  min-width: 15px;
-  height: 15px;
-  padding: 0 4px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-style: normal;
-  font-weight: 600;
-  line-height: 15px;
-  text-align: center;
-  color: #1b1405;
-  background: var(--review);
-}
 .obsidian-analytics-dashboard .conn-dot { width: 9px; height: 9px; border-radius: 50%; background: rgb(var(--ad-ink) / 0.3); }
 .obsidian-analytics-dashboard .conn-dot[data-conn="ok"] { background: var(--merged); box-shadow: 0 0 0 4px color-mix(in srgb, var(--merged) 18%, transparent); }
 .obsidian-analytics-dashboard .conn-dot:is([data-conn="offline"], [data-conn="rejected"], [data-conn="nokey"]) { background: var(--bad); box-shadow: 0 0 0 4px color-mix(in srgb, var(--bad) 18%, transparent); }
-.obsidian-analytics-dashboard .bar-conn { margin-left: auto; margin-right: 6px; font-size: 12.5px; color: var(--text-3); }
-.obsidian-analytics-dashboard .bar-conn:is([data-conn="offline"], [data-conn="rejected"], [data-conn="nokey"]) { color: var(--bad); }
 .obsidian-analytics-dashboard .icon-btn.details-reopen { margin-left: 0; }
 .obsidian-analytics-dashboard .icon-btn[data-spin="true"] svg { animation: xbm-spin 900ms linear infinite; }
 @keyframes xbm-spin { to { transform: rotate(360deg); } }
@@ -67,7 +44,6 @@ body { background: #f6f6f7; }
 .obsidian-analytics-dashboard .banner-note { font-size: 13px; opacity: 0.85; }
 .obsidian-analytics-dashboard .banner[data-kind="done"] { color: var(--text-2); background: var(--fill-1); box-shadow: var(--ring); }
 .obsidian-analytics-dashboard .banner[data-kind="error"] { color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 26%, transparent); }
-.obsidian-analytics-dashboard .btn-ghost { background: transparent; box-shadow: none; color: inherit; }
 
 /* ───────── Hero: the count and the halftone year ───────── */
 .obsidian-analytics-dashboard .hero {
@@ -151,8 +127,6 @@ body { background: #f6f6f7; }
 .obsidian-analytics-dashboard .hour-bars { height: 64px; }
 .obsidian-analytics-dashboard .hour-bars span { background: var(--accent); }
 .obsidian-analytics-dashboard .hour-axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
-.obsidian-analytics-dashboard .clean-time { display: flex; align-items: baseline; gap: 10px; margin: 4px 0 8px; font-size: 40px; font-weight: 600; line-height: 1; letter-spacing: -0.03em; color: rgb(var(--ad-ink)); font-variant-numeric: tabular-nums; }
-.obsidian-analytics-dashboard .clean-time span { font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--text-3); }
 .obsidian-analytics-dashboard .clean-note { font-size: 13.5px; line-height: 19px; color: var(--text-2); text-wrap: pretty; }
 .obsidian-analytics-dashboard .clean-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .obsidian-analytics-dashboard .clean-kept { font-size: 12.5px; color: var(--merged); }
@@ -173,42 +147,6 @@ body { background: #f6f6f7; }
 .obsidian-analytics-dashboard .draft { gap: 10px; }
 .obsidian-analytics-dashboard .draft-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px 0 4px; }
 .obsidian-analytics-dashboard .draft-label { font-size: 12.5px; color: var(--text-3); }
-.obsidian-analytics-dashboard .seg-mini { height: 26px; }
-.obsidian-analytics-dashboard .seg-mini .seg-btn { padding: 0 10px; font-size: 12.5px; }
-/* The options: one chip per draft, named by its angle, then the box to write your own. */
-.obsidian-analytics-dashboard .opts { display: flex; flex-wrap: wrap; gap: 6px; max-height: 98px; overflow-y: auto; scrollbar-width: thin; }
-.obsidian-analytics-dashboard .opt {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  height: 28px;
-  padding: 0 11px 0 5px;
-  border: 0;
-  border-radius: 999px;
-  font-size: 13px;
-  white-space: nowrap;
-  color: rgb(var(--ad-ink) / 0.72);
-  background: rgb(var(--ad-ink) / 0.06);
-  cursor: pointer;
-  transition: background-color var(--duration-quick) ease, color var(--duration-quick) ease, box-shadow var(--duration-quick) ease;
-}
-.obsidian-analytics-dashboard .opt i {
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  font-size: 11px;
-  font-style: normal;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  background: rgb(var(--ad-ink) / 0.09);
-}
-.obsidian-analytics-dashboard .opt-custom { padding-left: 11px; box-shadow: inset 0 0 0 1px rgb(var(--ad-ink) / 0.12); background: transparent; }
-@media (hover: hover) { .obsidian-analytics-dashboard .opt:hover { color: rgb(var(--ad-ink)); background: rgb(var(--ad-ink) / 0.1); } }
-.obsidian-analytics-dashboard .opt[aria-checked="true"] { color: rgb(var(--ad-ink)); background: color-mix(in srgb, var(--accent) 20%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
-.obsidian-analytics-dashboard .opt[aria-checked="true"] i { color: var(--ad-window); background: var(--accent); }
 .obsidian-analytics-dashboard .ask-block { display: grid; gap: 7px; padding-top: 9px; border-top: 1px solid rgb(var(--ad-ink) / 0.07); }
 .obsidian-analytics-dashboard .ask { display: flex; gap: 6px; }
 .obsidian-analytics-dashboard .tones { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -232,7 +170,6 @@ body { background: #f6f6f7; }
 .obsidian-analytics-dashboard .qa { padding: 10px 12px; border-radius: 12px; background: rgb(var(--ad-ink) / 0.04); box-shadow: inset 0 0 0 1px rgb(var(--ad-ink) / 0.05); }
 .obsidian-analytics-dashboard .qa-q { margin-bottom: 4px; font-size: 12.5px; font-weight: 600; color: var(--accent); }
 .obsidian-analytics-dashboard .qa-a { font-size: 14px; line-height: 21px; color: var(--text); }
-.obsidian-analytics-dashboard .ask-plain .ask-btn { height: 31px; padding: 0 12px; font-size: 13px; }
 .obsidian-analytics-dashboard .ask-input {
   flex: 1;
   min-width: 0;
@@ -249,20 +186,12 @@ body { background: #f6f6f7; }
 }
 .obsidian-analytics-dashboard .ask-input::placeholder { color: rgb(var(--ad-ink) / 0.4); }
 .obsidian-analytics-dashboard .ask-input:focus-visible { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent); }
-.obsidian-analytics-dashboard .draft .ask .ask-btn { margin-left: 0; gap: 6px; padding: 0 11px; font-size: 13px; }
-.obsidian-analytics-dashboard .ask-btn[data-busy="true"] svg { animation: xbm-pulse 1.1s ease-in-out infinite; }
-@keyframes xbm-pulse { 50% { opacity: 0.35; transform: scale(0.82); } }
 .obsidian-analytics-dashboard .ask-note { padding: 0 4px; font-size: 12.5px; line-height: 18px; color: var(--text-3); text-wrap: pretty; }
 .obsidian-analytics-dashboard .ask-note[data-error="true"] { color: var(--bad); }
-@media (prefers-reduced-motion: reduce) { .obsidian-analytics-dashboard .ask-btn[data-busy="true"] svg { animation: none; } }
 .obsidian-analytics-dashboard .chip-icon { justify-content: center; width: 31px; height: 31px; padding: 0; }
-.obsidian-analytics-dashboard .draft .composer-row .btn { margin-left: auto; height: 31px; }
 .obsidian-analytics-dashboard .draft-count { margin-left: auto; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
-.obsidian-analytics-dashboard .draft-count + .btn { margin-left: 0 !important; }
 .obsidian-analytics-dashboard .draft-count[data-over="true"] { color: var(--bad); }
 .obsidian-analytics-dashboard .panel-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.obsidian-analytics-dashboard .panel-actions .btn { flex: 1 1 auto; justify-content: center; gap: 7px; height: 36px; }
-.obsidian-analytics-dashboard a.btn { cursor: pointer; }
 
 /* ───────── Settings ───────── */
 .obsidian-analytics-dashboard .inline-fields { display: flex; gap: 8px; }
@@ -272,25 +201,6 @@ body { background: #f6f6f7; }
 
 .obsidian-analytics-dashboard .about { padding: 6px 4px 0; max-width: 62ch; font-size: 13px; line-height: 19px; color: var(--text-3); text-wrap: pretty; }
 
-/* ───────── Toast ───────── */
-.obsidian-analytics-dashboard .toast {
-  position: absolute;
-  left: 50%;
-  bottom: 22px;
-  z-index: 30;
-  padding: 9px 15px;
-  border-radius: 999px;
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--ad-window);
-  background: rgb(var(--ad-ink) / 0.92);
-  opacity: 0;
-  transform: translate(-50%, 8px);
-  pointer-events: none;
-  transition: opacity 200ms var(--ease-ui), transform 200ms var(--ease-ui);
-}
-.obsidian-analytics-dashboard .toast[data-show="true"] { opacity: 1; transform: translate(-50%, 0); }
-
 @container page (max-width: 720px) {
   .obsidian-analytics-dashboard .hero { grid-template-columns: 1fr; }
   .obsidian-analytics-dashboard .hero-value { font-size: 44px; }
@@ -299,3 +209,529 @@ body { background: #f6f6f7; }
 /* The draft box is taller than the block's one-line composer, so it sits below the text instead of floating over it. */
 .obsidian-analytics-dashboard .details .composer-slot { position: static; flex: none; margin: 0 14px 15px 18px; }
 .obsidian-analytics-dashboard .details .details-scroll { padding-bottom: 18px; -webkit-mask-image: none; mask-image: none; }
+
+/* ═════════ The dot look: numerals set in a dot-matrix face, a live dither field, tiles and rings ═════════ */
+.obsidian-analytics-dashboard { --font-dot: "Doto Variable", var(--obsidian-analytics-dashboard-font-mono); }
+.obsidian-analytics-dashboard :is(.hero-value, .feed-count, .clean-time, .pop-total) {
+  font-family: var(--font-dot);
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────── Handles that open the author card ───────── */
+.obsidian-analytics-dashboard .handle { border-radius: 4px; cursor: default; text-decoration: underline dotted transparent; text-underline-offset: 3px; transition: color var(--duration-quick) ease, text-decoration-color var(--duration-quick) ease; }
+.obsidian-analytics-dashboard .handle:is(:hover, :focus-visible, [data-state="open"]) { color: rgb(var(--ad-ink)); text-decoration-color: rgb(var(--ad-ink) / 0.45); }
+
+/* ───────── Overview: a post from the vault, and what the feed is about ───────── */
+.obsidian-analytics-dashboard .redis-when { font-size: 12.5px; color: var(--accent); }
+.obsidian-analytics-dashboard .redis-text { margin: 6px 0 14px; font-size: 19px; line-height: 26px; letter-spacing: -0.012em; color: rgb(var(--ad-ink)); text-wrap: pretty; max-width: 46ch; }
+.obsidian-analytics-dashboard .redis-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text-2); }
+.obsidian-analytics-dashboard .redis-topic { margin-right: auto; padding: 1px 8px; border-radius: 999px; font-size: 12px; color: var(--text-2); background: rgb(var(--ad-ink) / 0.07); }
+.obsidian-analytics-dashboard .themes { display: grid; gap: 9px; }
+.obsidian-analytics-dashboard .themes li { position: relative; padding-left: 18px; font-size: 14.5px; line-height: 20px; color: var(--text); text-wrap: pretty; }
+.obsidian-analytics-dashboard .themes li::before { content: ""; position: absolute; left: 2px; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+.obsidian-analytics-dashboard .themes-foot { margin-top: 14px; font-size: 12.5px; color: var(--text-3); }
+
+/* ───────── Topics: every topic as a tile sized by its posts ───────── */
+.obsidian-analytics-dashboard .mosaic { position: relative; height: 212px; margin-bottom: 10px; }
+.obsidian-analytics-dashboard .mosaic li { position: absolute; padding: 2.5px; }
+.obsidian-analytics-dashboard .tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: 10px 12px;
+  overflow: hidden;
+  border-radius: 12px;
+  text-align: left;
+  color: rgb(var(--ad-ink));
+  background-color: color-mix(in srgb, var(--c) 22%, var(--ad-surface));
+  background-image: radial-gradient(circle at center, color-mix(in srgb, var(--c) 70%, transparent) 1.1px, transparent 1.6px);
+  background-size: 7px 7px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 34%, transparent);
+  transition: background-color var(--duration-quick) ease, box-shadow var(--duration-quick) ease, transform var(--duration-quick) ease-out;
+}
+.obsidian-analytics-dashboard .tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c) 22%, var(--ad-surface)) 30%, transparent 115%);
+}
+.obsidian-analytics-dashboard .tile > span { position: relative; }
+.obsidian-analytics-dashboard .tile-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; font-weight: 600; }
+.obsidian-analytics-dashboard .tile-count { display: flex; align-items: baseline; gap: 7px; font-family: var(--font-dot); font-size: 26px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.obsidian-analytics-dashboard .tile-count i { font-family: var(--obsidian-analytics-dashboard-font-sans); font-size: 12px; font-style: normal; font-weight: 400; color: rgb(var(--ad-ink) / 0.6); }
+@media (hover: hover) { .obsidian-analytics-dashboard .tile:hover { box-shadow: inset 0 0 0 1px var(--c), 0 0 0 3px color-mix(in srgb, var(--c) 20%, transparent); } }
+@media (prefers-reduced-motion: no-preference) {
+  .obsidian-analytics-dashboard .tile { animation: obsidian-ad-fade-in 420ms ease backwards; animation-delay: calc(var(--enter-base) + 120ms + var(--bar) * 45ms); }
+}
+/* Small tiles drop words in steps: the share first, then the name. Low tiles put name and count on one line. */
+.obsidian-analytics-dashboard .mosaic li { container-type: size; }
+@container (max-width: 128px) { .obsidian-analytics-dashboard .tile-count i { display: none; } }
+@container (max-width: 92px) { .obsidian-analytics-dashboard .tile { padding: 8px; } }
+@container (max-width: 66px) { .obsidian-analytics-dashboard .tile-name { display: none; } .obsidian-analytics-dashboard .tile-count { font-size: 18px; } }
+@container (max-height: 66px) {
+  .obsidian-analytics-dashboard .tile { flex-direction: row; align-items: center; gap: 8px; padding-block: 0; }
+  .obsidian-analytics-dashboard .tile-count { font-size: 20px; }
+  .obsidian-analytics-dashboard .tile-count i { display: none; }
+}
+@container (max-height: 66px) and (max-width: 150px) { .obsidian-analytics-dashboard .tile-name { display: none; } }
+@container (max-width: 40px) { .obsidian-analytics-dashboard .tile > span { display: none; } }
+
+/* ───────── Replies: the cleanup countdown ───────── */
+.obsidian-analytics-dashboard .clean-top { display: flex; align-items: center; gap: 14px; margin: 0 0 10px; }
+.obsidian-analytics-dashboard .clean-time { display: grid; gap: 5px; font-size: 44px; line-height: 0.95; color: rgb(var(--ad-ink)); }
+.obsidian-analytics-dashboard .clean-time b { font-weight: inherit; }
+.obsidian-analytics-dashboard .clean-time i { margin: 0 1px; font-family: var(--obsidian-analytics-dashboard-font-sans); font-style: normal; font-weight: 500; font-size: 0.8em; vertical-align: 0.08em; color: rgb(var(--ad-ink) / 0.55); }
+.obsidian-analytics-dashboard .clean-time span { font-family: var(--obsidian-analytics-dashboard-font-sans); font-size: 13.5px; font-weight: 400; letter-spacing: 0; color: var(--text-3); }
+.obsidian-analytics-dashboard .feed-count { font-size: 50px; }
+.obsidian-analytics-dashboard .cd-ring { flex: none; }
+.obsidian-analytics-dashboard .cd-track { fill: none; stroke: rgb(var(--ad-ink) / 0.09); stroke-width: 5; }
+.obsidian-analytics-dashboard .cd-fill { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; transition: stroke-dasharray 600ms var(--ease-smooth-out); }
+
+/* ───────── Panel: every reply option with its full text ───────── */
+.obsidian-analytics-dashboard .opts { display: grid; gap: 6px; padding-top: 8px; }
+.obsidian-analytics-dashboard .opt {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  padding: 9px 11px 10px;
+  border-radius: 12px;
+  text-align: left;
+  background: rgb(var(--ad-ink) / 0.04);
+  box-shadow: inset 0 0 0 1px rgb(var(--ad-ink) / 0.05);
+  transition: background-color var(--duration-quick) ease, box-shadow var(--duration-quick) ease, transform var(--duration-quick) ease-out;
+}
+.obsidian-analytics-dashboard .opt-head { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-2); }
+.obsidian-analytics-dashboard .opt-head b { font-weight: 500; }
+.obsidian-analytics-dashboard .opt-head i {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: rgb(var(--ad-ink) / 0.09);
+}
+.obsidian-analytics-dashboard .opt-len { margin-left: auto; font-size: 11.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.obsidian-analytics-dashboard .opt-len[data-over="true"] { color: var(--bad); }
+.obsidian-analytics-dashboard .opt-text { font-size: 14px; line-height: 20px; color: rgb(var(--ad-ink) / 0.86); white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (hover: hover) { .obsidian-analytics-dashboard .opt:not(.opt-wait):hover { background: rgb(var(--ad-ink) / 0.07); } }
+.obsidian-analytics-dashboard .opt[aria-checked="true"] { background: color-mix(in srgb, var(--accent) 13%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
+.obsidian-analytics-dashboard .opt[aria-checked="true"] .opt-head { color: rgb(var(--ad-ink)); }
+.obsidian-analytics-dashboard .opt[aria-checked="true"] .opt-head i { color: var(--ad-window); background: var(--accent); }
+.obsidian-analytics-dashboard .opt-custom { padding: 8px 11px; font-size: 13.5px; color: var(--text-2); background: transparent; box-shadow: inset 0 0 0 1px rgb(var(--ad-ink) / 0.1); }
+.obsidian-analytics-dashboard .opt-custom[aria-checked="true"] { color: rgb(var(--ad-ink)); }
+.obsidian-analytics-dashboard .opt-wait { grid-template-columns: 52px 1fr; align-items: center; gap: 10px; font-size: 13px; line-height: 18px; color: var(--text-2); background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); }
+.obsidian-analytics-dashboard .acc-inner .opt-none { padding: 0 2px 2px; font-size: 13.5px; line-height: 19px; color: var(--text-3); }
+.obsidian-analytics-dashboard .ask-wait { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  .obsidian-analytics-dashboard .opt { animation: obsidian-ad-enter 300ms var(--ease-out-strong) both; }
+}
+
+/* ───────── Panel: the box under the options ───────── */
+.obsidian-analytics-dashboard .draft-label { font-weight: 500; color: var(--text-2); }
+.obsidian-analytics-dashboard .draft .composer-input { min-height: 44px; max-height: 132px; }
+
+/* ───────── Panel: the post itself ───────── */
+.obsidian-analytics-dashboard .post { margin-top: 10px; padding: 13px 14px 12px; border-radius: 14px; background: rgb(var(--ad-ink) / 0.04); box-shadow: inset 0 0 0 1px rgb(var(--ad-ink) / 0.05); }
+.obsidian-analytics-dashboard .post-head { display: flex; align-items: center; gap: 10px; }
+.obsidian-analytics-dashboard .post-who { flex: 1; min-width: 0; display: grid; }
+.obsidian-analytics-dashboard .post-handle { justify-self: start; font-size: 14.5px; font-weight: 600; color: rgb(var(--ad-ink)); }
+.obsidian-analytics-dashboard .post-about { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12.5px; color: var(--text-3); }
+.obsidian-analytics-dashboard .post-when { align-self: flex-start; padding-top: 2px; font-size: 12.5px; white-space: nowrap; color: var(--text-3); }
+.obsidian-analytics-dashboard .post-text { margin-top: 11px; font-size: 15px; line-height: 21.5px; color: rgb(var(--ad-ink) / 0.92); }
+.obsidian-analytics-dashboard .post-text[data-size="big"] { font-size: 17.5px; line-height: 24px; letter-spacing: -0.01em; }
+.obsidian-analytics-dashboard .post-text p + p { margin-top: 9px; }
+.obsidian-analytics-dashboard .post-none { color: var(--text-3); }
+.obsidian-analytics-dashboard .post-text[data-clamped="true"] { max-height: 176px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
+.obsidian-analytics-dashboard .post-more { margin: 4px 0 0 -8px; }
+.obsidian-analytics-dashboard .post-stats { display: flex; gap: 16px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgb(var(--ad-ink) / 0.06); font-size: 12.5px; color: var(--text-3); }
+.obsidian-analytics-dashboard .post-stats b { margin-right: 4px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(var(--ad-ink) / 0.86); }
+.obsidian-analytics-dashboard .post + .acc { margin-top: 18px; }
+
+/* The activity chart takes the height its neighbour leaves it. */
+.obsidian-analytics-dashboard .overview-grid > .card:has(> .chart) { display: flex; flex-direction: column; }
+.obsidian-analytics-dashboard .overview-grid > .card > .chart { flex: 1; height: auto; min-height: 196px; }
+
+/* Hidden tooltips near the right edge must not make the page scroll sideways. */
+.obsidian-analytics-dashboard .main-scroll { overflow-x: clip; }
+@container (max-width: 110px) { .obsidian-analytics-dashboard .tile-name { font-size: 12.5px; } }
+
+/* ═════════ The stage: slow colour behind everything ═════════ */
+.obsidian-analytics-dashboard {
+  /* Three colours from the accent: itself, and two neighbours on the colour wheel. */
+  --tone-1: var(--accent);
+  --tone-2: oklch(from var(--accent) l c calc(h + 62));
+  --tone-3: oklch(from var(--accent) l c calc(h - 74));
+  --ad-stage: #f1f2f7;
+  --ad-window: #f1f2f7;
+  --stage-strength: 0.42;
+  /* The glass: a thin layer of the surface colour over the stage, with a quiet edge. */
+  --glass: rgb(255 255 255 / 0.6);
+  --glass-strong: rgb(255 255 255 / 0.76);
+  --glass-hover: rgb(255 255 255 / 0.78);
+  --glass-rim: rgb(255 255 255 / 0.75);
+  --glass-shine: rgb(255 255 255 / 0.9);
+  --glass-shadow: 0 16px 36px -24px rgb(30 40 70 / 0.35);
+  --ease-soft: cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.dark .obsidian-analytics-dashboard,
+.obsidian-analytics-dashboard.dark {
+  --ad-stage: #07080d;
+  --ad-window: #07080d;
+  --ad-surface: #10121a;
+  --ad-overlay: rgb(14 16 23 / 0.86);
+  --ad-composer: rgb(255 255 255 / 0.05);
+  --ad-composer-focus: rgb(255 255 255 / 0.08);
+  --fill-1: rgb(255 255 255 / 0.045);
+  --stage-strength: 0.8;
+  --glass: rgb(255 255 255 / 0.055);
+  --glass-strong: rgb(16 18 26 / 0.62);
+  --glass-hover: rgb(255 255 255 / 0.085);
+  --glass-rim: rgb(255 255 255 / 0.09);
+  --glass-shine: rgb(255 255 255 / 0.1);
+  --glass-shadow: 0 18px 40px -26px rgb(0 0 0 / 0.8);
+}
+body { background: #f1f2f7; }
+.dark body { background: #07080d; }
+
+/* Four soft fields of colour that drift, and move to new places when the page changes. They are
+   plain gradients moved with transform, so they cost almost nothing. */
+.obsidian-analytics-dashboard .stage { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.obsidian-analytics-dashboard .stage i {
+  position: absolute;
+  width: 78vmax;
+  height: 78vmax;
+  border-radius: 50%;
+  opacity: var(--stage-strength);
+  background: radial-gradient(closest-side, var(--c) 0%, color-mix(in oklch, var(--c) 45%, transparent) 42%, transparent 100%);
+  translate: var(--x) var(--y);
+  transition: translate 1400ms var(--ease-soft);
+  will-change: transform, translate;
+}
+.obsidian-analytics-dashboard .stage i:nth-child(1) { --c: var(--tone-1); top: -42vmax; right: -24vmax; }
+.obsidian-analytics-dashboard .stage i:nth-child(2) { --c: var(--tone-2); bottom: -48vmax; left: -22vmax; }
+.obsidian-analytics-dashboard .stage i:nth-child(3) { --c: var(--tone-3); bottom: -52vmax; right: -30vmax; opacity: calc(var(--stage-strength) * 0.7); }
+.obsidian-analytics-dashboard .stage i:nth-child(4) { --c: var(--tone-2); top: -56vmax; left: 12vmax; width: 60vmax; height: 60vmax; opacity: calc(var(--stage-strength) * 0.55); }
+.obsidian-analytics-dashboard .stage i { --x: 0vmax; --y: 0vmax; }
+.obsidian-analytics-dashboard .window[data-page="bookmarks"] .stage i:nth-child(1) { --x: -14vmax; --y: 6vmax; }
+.obsidian-analytics-dashboard .window[data-page="bookmarks"] .stage i:nth-child(2) { --x: 10vmax; --y: -4vmax; }
+.obsidian-analytics-dashboard .window[data-page="bookmarks"] .stage i:nth-child(3) { --x: 6vmax; --y: -8vmax; }
+.obsidian-analytics-dashboard .window[data-page="topics"] .stage i:nth-child(1) { --x: -30vmax; --y: 2vmax; }
+.obsidian-analytics-dashboard .window[data-page="topics"] .stage i:nth-child(2) { --x: 26vmax; --y: -6vmax; }
+.obsidian-analytics-dashboard .window[data-page="topics"] .stage i:nth-child(4) { --x: 30vmax; --y: 8vmax; }
+.obsidian-analytics-dashboard .window[data-page="replies"] .stage i:nth-child(1) { --x: 4vmax; --y: 14vmax; }
+.obsidian-analytics-dashboard .window[data-page="replies"] .stage i:nth-child(2) { --x: -6vmax; --y: -12vmax; }
+.obsidian-analytics-dashboard .window[data-page="replies"] .stage i:nth-child(3) { --x: -24vmax; --y: -4vmax; }
+.obsidian-analytics-dashboard .window[data-page="settings"] .stage i:nth-child(1) { --x: -40vmax; --y: -4vmax; }
+.obsidian-analytics-dashboard .window[data-page="settings"] .stage i:nth-child(2) { --x: 44vmax; --y: 4vmax; }
+.obsidian-analytics-dashboard .window[data-page="settings"] .stage i:nth-child(4) { --x: -20vmax; --y: 10vmax; }
+@media (prefers-reduced-motion: no-preference) {
+  .obsidian-analytics-dashboard .stage i:nth-child(1) { animation: xv-drift-a 38s ease-in-out infinite alternate; }
+  .obsidian-analytics-dashboard .stage i:nth-child(2) { animation: xv-drift-b 46s ease-in-out infinite alternate; }
+  .obsidian-analytics-dashboard .stage i:nth-child(3) { animation: xv-drift-a 54s ease-in-out infinite alternate-reverse; }
+  .obsidian-analytics-dashboard .stage i:nth-child(4) { animation: xv-drift-b 42s ease-in-out infinite alternate-reverse; }
+}
+@keyframes xv-drift-a { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-9vmax, 7vmax, 0) scale(1.14); } }
+@keyframes xv-drift-b { from { transform: translate3d(0, 0, 0) scale(1.08); } to { transform: translate3d(8vmax, -6vmax, 0) scale(0.96); } }
+
+/* ═════════ The frame: sidebar, page, panel ═════════ */
+.obsidian-analytics-dashboard .window {
+  --side-w: 232px;
+  grid-template-columns: var(--side-w) minmax(0, 1fr) var(--details-w);
+  transition: grid-template-columns 360ms var(--ease-soft);
+}
+.obsidian-analytics-dashboard .window[data-collapsed="true"] { grid-template-columns: var(--side-w) minmax(0, 1fr) 0px; }
+.obsidian-analytics-dashboard .window[data-icons="true"] { --side-w: 76px; }
+.obsidian-analytics-dashboard .window > :not(.stage, .scrim) { position: relative; z-index: 1; }
+.obsidian-analytics-dashboard .main,
+.obsidian-analytics-dashboard .window[data-collapsed="true"] .main { grid-column: 2; margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.obsidian-analytics-dashboard .main-scroll { position: relative; }
+.obsidian-analytics-dashboard .page { position: relative; }
+
+/* A pane: the stage shows through softly. No blur is needed behind it, the colour is already smooth. */
+.obsidian-analytics-dashboard :is(.sidebar, .details, .card, .stat, .review-row, .post, .composer, .empty, .banner) {
+  border: 0;
+  background-color: var(--glass);
+  background-image: none;
+  box-shadow: inset 0 0 0 1px var(--glass-rim), inset 0 1px 0 var(--glass-shine), var(--glass-shadow);
+  transition: background-color 220ms ease, box-shadow 220ms ease;
+}
+@media (hover: hover) {
+  .obsidian-analytics-dashboard :is(.card, .stat, .review-row):hover { background-color: var(--glass-hover); background-image: none; }
+}
+
+/* Nothing shrinks or stretches under a press: a control only changes its shade, in one short fade. */
+.obsidian-analytics-dashboard .press:not(:disabled):active { transform: none; }
+.obsidian-analytics-dashboard :is(.press, .icon-btn, .chip, .tone, .opt, .link-more, .btn-details) { transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease, opacity 180ms ease; }
+.obsidian-analytics-dashboard :is(.press, .gbtn, .sidenav-btn, .seg-btn):not(:disabled):active { opacity: 0.82; }
+
+/* ───────── Sidebar ───────── */
+.obsidian-analytics-dashboard .sidebar {
+  grid-column: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  margin: 12px 0 12px 12px;
+  padding: 14px 12px 12px;
+  border-radius: 26px;
+  background-color: var(--glass-strong);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+}
+.obsidian-analytics-dashboard .side-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 34px; }
+.obsidian-analytics-dashboard .brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; padding: 2px 4px; border-radius: 10px; font-size: 16.5px; font-weight: 650; letter-spacing: -0.02em; color: rgb(var(--ad-ink)); }
+.obsidian-analytics-dashboard .brand img { display: block; flex: none; border-radius: 7px; }
+.obsidian-analytics-dashboard .side-word { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.obsidian-analytics-dashboard .side-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 40px;
+  padding: 0 9px 0 13px;
+  border-radius: 999px;
+  font-size: 14px;
+  color: rgb(var(--ad-ink) / 0.55);
+  background: rgb(var(--ad-ink) / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(var(--ad-ink) / 0.07);
+}
+.obsidian-analytics-dashboard .side-search > span { flex: 1; text-align: left; }
+.obsidian-analytics-dashboard .side-search kbd { height: 21px; padding: 0 7px; border-radius: 999px; font-size: 11px; color: rgb(var(--ad-ink) / 0.6); background: rgb(var(--ad-ink) / 0.1); }
+@media (hover: hover) { .obsidian-analytics-dashboard .side-search:hover { color: rgb(var(--ad-ink) / 0.9); background: rgb(var(--ad-ink) / 0.1); } }
+
+/* The pages. One highlight slides to the open page. */
+.obsidian-analytics-dashboard .sidenav { position: relative; display: grid; gap: 4px; }
+.obsidian-analytics-dashboard .sidenav-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 44px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, color-mix(in oklch, var(--tone-1) 34%, transparent), color-mix(in oklch, var(--tone-2) 26%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--tone-1) 40%, transparent);
+  transform: translateY(calc(var(--idx) * 48px));
+  transition: transform 420ms var(--ease-soft), opacity 200ms ease;
+  pointer-events: none;
+}
+.obsidian-analytics-dashboard .sidenav-thumb[data-hidden="true"] { opacity: 0; }
+.obsidian-analytics-dashboard .sidenav-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  font-size: 14.5px;
+  font-weight: 500;
+  text-align: left;
+  color: rgb(var(--ad-ink) / 0.6);
+  transition: color 200ms ease, background-color 200ms ease, opacity 180ms ease;
+}
+.obsidian-analytics-dashboard .sidenav-btn svg { flex: none; }
+.obsidian-analytics-dashboard .sidenav-btn .side-word { flex: 1; }
+.obsidian-analytics-dashboard .sidenav-btn[aria-current="page"] { color: rgb(var(--ad-ink)); }
+@media (hover: hover) { .obsidian-analytics-dashboard .sidenav-btn:not([aria-current]):hover { color: rgb(var(--ad-ink) / 0.92); background-color: rgb(var(--ad-ink) / 0.05); } }
+/* The names are on screen: no tooltip is needed until the sidebar is folded. */
+.obsidian-analytics-dashboard .window:not([data-icons="true"]) .sidenav-btn::after { display: none; }
+.obsidian-analytics-dashboard .nav-count {
+  flex: none;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5.5px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 650;
+  line-height: 19px;
+  text-align: center;
+  color: #1b1405;
+  background: var(--review);
+}
+
+.obsidian-analytics-dashboard .side-today { display: grid; gap: 8px; margin-top: auto; padding: 14px; border-radius: 18px; background: rgb(var(--ad-ink) / 0.045); box-shadow: inset 0 0 0 1px rgb(var(--ad-ink) / 0.06); }
+.obsidian-analytics-dashboard .side-today p { display: flex; align-items: baseline; gap: 9px; font-size: 12.5px; color: var(--text-2); }
+.obsidian-analytics-dashboard .side-today b { min-width: 46px; font-family: var(--font-dot); font-size: 23px; font-weight: 900; line-height: 1; color: rgb(var(--ad-ink)); font-variant-numeric: tabular-nums; }
+.obsidian-analytics-dashboard .side-foot { display: flex; align-items: center; gap: 4px; }
+.obsidian-analytics-dashboard .side-conn { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; height: 36px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; color: var(--text-2); }
+.obsidian-analytics-dashboard .side-conn .conn-dot { flex: none; }
+.obsidian-analytics-dashboard .side-conn:is([data-conn="offline"], [data-conn="rejected"], [data-conn="nokey"]) { color: var(--bad); }
+@media (hover: hover) { .obsidian-analytics-dashboard .side-conn:hover { background: rgb(var(--ad-ink) / 0.07); } }
+.obsidian-analytics-dashboard .sidebar .icon-btn { flex: none; width: 34px; height: 34px; border-radius: 999px; }
+
+/* Icons only: by choice, or because the window is narrow. */
+.obsidian-analytics-dashboard .window[data-icons="true"] .side-word { display: none !important; }
+.obsidian-analytics-dashboard .window[data-icons="true"] .sidebar { align-items: center; padding-inline: 8px; }
+.obsidian-analytics-dashboard .window[data-icons="true"] :is(.side-top, .side-foot) { flex-direction: column; }
+.obsidian-analytics-dashboard .window[data-icons="true"] .side-search { width: 44px; justify-content: center; padding: 0; }
+.obsidian-analytics-dashboard .window[data-icons="true"] .sidenav { width: 44px; }
+.obsidian-analytics-dashboard .window[data-icons="true"] .sidenav-btn { justify-content: center; padding: 0; }
+.obsidian-analytics-dashboard .window[data-icons="true"] .nav-count { position: absolute; top: 3px; right: 1px; min-width: 15px; height: 15px; padding: 0 4px; font-size: 10px; line-height: 15px; }
+.obsidian-analytics-dashboard .window[data-icons="true"] .side-today { padding: 10px 4px; justify-items: center; }
+.obsidian-analytics-dashboard .window[data-icons="true"] .side-today p { justify-content: center; }
+.obsidian-analytics-dashboard .window[data-icons="true"] .side-today b { min-width: 0; font-size: 17px; }
+.obsidian-analytics-dashboard .window[data-icons="true"] .side-conn { flex: none; width: 34px; justify-content: center; padding: 0; }
+
+/* ───────── Panel ───────── */
+.obsidian-analytics-dashboard .details { grid-column: 3; width: auto; margin: 12px 12px 12px 0; border-radius: 26px; background-color: var(--glass-strong); -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%); overflow: hidden; }
+.obsidian-analytics-dashboard .window[data-collapsed="true"] .details { margin-right: 0; }
+.obsidian-analytics-dashboard .details-bar { margin-top: 0; height: 52px; }
+.obsidian-analytics-dashboard .details :is(.composer, .post) { background-color: rgb(var(--ad-ink) / 0.045); box-shadow: inset 0 0 0 1px rgb(var(--ad-ink) / 0.07); }
+.obsidian-analytics-dashboard .details .composer { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.obsidian-analytics-dashboard .icon-btn.details-reopen { position: absolute; top: 16px; right: 16px; z-index: 3; width: 34px; height: 34px; border-radius: 999px; background: var(--glass-strong); box-shadow: inset 0 0 0 1px var(--glass-rim); }
+@container analytics-dashboard (max-width: 1180px) {
+  .obsidian-analytics-dashboard .window,
+  .obsidian-analytics-dashboard .window[data-collapsed="true"] { grid-template-columns: var(--side-w) minmax(0, 1fr); }
+  .obsidian-analytics-dashboard .details,
+  .obsidian-analytics-dashboard .window[data-collapsed="true"] .details { grid-column: auto; margin: 0; top: 12px; right: 12px; bottom: 12px; background-color: var(--ad-overlay); }
+}
+@container analytics-dashboard (max-width: 560px) {
+  .obsidian-analytics-dashboard .window { --side-w: 62px; }
+  .obsidian-analytics-dashboard .window[data-icons="true"] { --side-w: 62px; }
+  .obsidian-analytics-dashboard .sidebar { margin: 8px 0 8px 8px; padding-inline: 4px; border-radius: 22px; }
+  .obsidian-analytics-dashboard .side-today, .obsidian-analytics-dashboard .side-fold { display: none; }
+}
+
+/* ───────── Page ───────── */
+.obsidian-analytics-dashboard .page-content { padding: 48px 36px 40px 30px; max-width: 1480px; margin-inline: auto; }
+.obsidian-analytics-dashboard .banners { padding: 16px 36px 0 30px; max-width: 1480px; margin-inline: auto; }
+.obsidian-analytics-dashboard .page-head { margin-bottom: 22px; }
+.obsidian-analytics-dashboard .page-title { font-size: 50px; font-weight: 650; line-height: 1.06; letter-spacing: -0.038em; color: rgb(var(--ad-ink)); }
+.obsidian-analytics-dashboard .page-sub { margin-top: 6px; font-size: 15px; color: var(--text-2); }
+
+.obsidian-analytics-dashboard :is(.card, .stat) { border-radius: 24px; }
+.obsidian-analytics-dashboard :is(.review-row, .post) { border-radius: 20px; }
+.obsidian-analytics-dashboard .empty { border-radius: 24px; }
+.obsidian-analytics-dashboard .banner { border-radius: 18px; }
+.obsidian-analytics-dashboard :is(.stats, .overview-grid, .repo-grid) { gap: 12px; }
+.obsidian-analytics-dashboard .overview-grid { margin-top: 12px; }
+.obsidian-analytics-dashboard .review-list { gap: 9px; }
+.obsidian-analytics-dashboard .review-row[data-selected="true"] { background-color: color-mix(in oklch, var(--accent) 12%, var(--glass)); box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--accent) 62%, transparent), var(--glass-shadow); }
+
+.obsidian-analytics-dashboard .hero { grid-template-columns: minmax(250px, 330px) minmax(0, 1fr); gap: 12px 40px; margin-bottom: 12px; padding: 30px 32px 26px; }
+.obsidian-analytics-dashboard .hero-value { font-size: 92px; margin: 2px 0 10px; line-height: 1; }
+.obsidian-analytics-dashboard .hero-label { font-size: 15px; }
+.obsidian-analytics-dashboard .hero-sub { font-size: 14px; line-height: 20px; color: var(--text-2); }
+.obsidian-analytics-dashboard .stat { padding: 16px 18px 14px; }
+.obsidian-analytics-dashboard .stat-value { font-family: var(--font-dot); font-size: 34px; font-weight: 900; line-height: 36px; letter-spacing: 0; }
+.obsidian-analytics-dashboard .overview-grid > .card { padding: 18px 20px 16px; }
+/* The year of dots holds still: it lands once and does not keep pulsing. */
+.obsidian-analytics-dashboard .ht-on { animation: xbm-dot-in 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(360ms + var(--i) * 9ms); }
+@media (prefers-reduced-motion: reduce) { .obsidian-analytics-dashboard .ht-on { animation: none; } }
+@container page (max-width: 720px) {
+  .obsidian-analytics-dashboard .hero { grid-template-columns: 1fr; padding: 22px 20px; }
+  .obsidian-analytics-dashboard .hero-value { font-size: 60px; }
+  .obsidian-analytics-dashboard .page-title { font-size: 38px; }
+}
+@container analytics-dashboard (max-width: 760px) {
+  .obsidian-analytics-dashboard .page-content { padding: 24px 14px 28px; }
+  .obsidian-analytics-dashboard .banners { padding: 12px 14px 0; }
+}
+
+/* ───────── Controls ───────── */
+/* Segmented choice: a pill track, and a highlight that slides. */
+.obsidian-analytics-dashboard .seg-glass { padding: 4px; border-radius: 999px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--glass-rim); }
+.obsidian-analytics-dashboard .seg-glass .seg-thumb {
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / var(--n));
+  border-radius: 999px;
+  background: rgb(var(--ad-ink) / 0.13);
+  box-shadow: inset 0 0 0 1px rgb(var(--ad-ink) / 0.07);
+  transition: transform 380ms var(--ease-soft);
+}
+.obsidian-analytics-dashboard .seg-glass .seg-btn { height: 32px; padding: 0 16px; border-radius: 999px; font-size: 13.5px; transition: color 200ms ease, opacity 180ms ease; }
+.obsidian-analytics-dashboard .seg-sm .seg-btn { height: 26px; padding: 0 12px; font-size: 12.5px; }
+.obsidian-analytics-dashboard .seg-lg .seg-btn { height: 38px; padding: 0 18px; font-size: 14.5px; }
+.obsidian-analytics-dashboard .seg-glass .seg-count { margin-left: 2px; }
+
+/* Buttons. */
+.obsidian-analytics-dashboard .gbtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+  color: rgb(var(--ad-ink) / 0.92);
+  background-color: rgb(var(--ad-ink) / 0.09);
+  box-shadow: inset 0 0 0 1px rgb(var(--ad-ink) / 0.1);
+  transition: background-color 180ms ease, box-shadow 180ms ease, filter 180ms ease, opacity 180ms ease;
+}
+.obsidian-analytics-dashboard .gbtn svg { flex: none; }
+.obsidian-analytics-dashboard .gbtn-sm { height: 32px; padding: 0 14px; font-size: 13px; gap: 7px; }
+.obsidian-analytics-dashboard .gbtn:disabled { opacity: 0.45; cursor: default; }
+@media (hover: hover) { .obsidian-analytics-dashboard .gbtn:not(:disabled, .gbtn-primary):hover { background-color: rgb(var(--ad-ink) / 0.15); } }
+.obsidian-analytics-dashboard .gbtn-primary {
+  color: #fff;
+  background: linear-gradient(135deg, color-mix(in oklch, var(--tone-1), black 6%), color-mix(in oklch, var(--tone-2), black 12%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 8px 20px -12px var(--tone-1);
+}
+@media (hover: hover) { .obsidian-analytics-dashboard .gbtn-primary:not(:disabled):hover { filter: brightness(1.1); } }
+
+/* Switch: the knob slides, and does not stretch while it is held. */
+.obsidian-analytics-dashboard .switch { width: 44px; height: 26px; transition: background-color 260ms ease; }
+.obsidian-analytics-dashboard .switch[aria-checked="true"] { background: linear-gradient(135deg, var(--tone-1), var(--tone-2)); }
+.obsidian-analytics-dashboard .switch-thumb,
+.obsidian-analytics-dashboard .switch:active .switch-thumb { top: 3px; left: 3px; width: 20px; height: 20px; transition: transform 320ms var(--ease-soft); }
+.obsidian-analytics-dashboard .switch[aria-checked="true"] .switch-thumb,
+.obsidian-analytics-dashboard .switch[aria-checked="true"]:active .switch-thumb { transform: translateX(18px); }
+
+.obsidian-analytics-dashboard .search input { height: 40px; border-radius: 999px; padding-left: 38px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--glass-rim); transition: background-color 200ms ease, box-shadow 200ms ease; }
+.obsidian-analytics-dashboard .search-icon { left: 14px; z-index: 1; }
+.obsidian-analytics-dashboard .chips .chip { height: 30px; padding: 0 12px; background-color: var(--glass); box-shadow: inset 0 0 0 1px var(--glass-rim); }
+.obsidian-analytics-dashboard .chips .chip[aria-pressed="true"] { background-color: color-mix(in oklch, var(--accent) 24%, var(--glass)); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--accent) 50%, transparent); }
+.obsidian-analytics-dashboard .btn-details { width: auto; min-width: 84px; height: 36px; padding: 0 14px; border-radius: 999px; background-color: rgb(var(--ad-ink) / 0.08); box-shadow: inset 0 0 0 1px rgb(var(--ad-ink) / 0.09); }
+.obsidian-analytics-dashboard .btn-details[aria-pressed="true"] { background-color: color-mix(in oklch, var(--accent) 30%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--accent) 55%, transparent); }
+.obsidian-analytics-dashboard .more { margin-top: 16px; }
+.obsidian-analytics-dashboard .panel-actions > * { flex: 1 1 auto; }
+.obsidian-analytics-dashboard .redis-foot { row-gap: 10px; }
+.obsidian-analytics-dashboard .ask { align-items: center; gap: 8px; min-width: 0; }
+.obsidian-analytics-dashboard .ask-block { grid-template-columns: minmax(0, 1fr); }
+.obsidian-analytics-dashboard .ask-input { width: 0; height: 32px; border-radius: 999px; padding: 0 13px; }
+.obsidian-analytics-dashboard .tone { height: 26px; padding: 0 11px; }
+.obsidian-analytics-dashboard .composer-row { gap: 9px; }
+.obsidian-analytics-dashboard .draft-count { margin-right: 2px; }
+.obsidian-analytics-dashboard .opt { animation: none; }
+
+/* Topic tiles: flat colour, no dot texture. */
+.obsidian-analytics-dashboard .tile {
+  border-radius: 18px;
+  background-image: linear-gradient(135deg, color-mix(in oklch, var(--c) 46%, transparent), color-mix(in oklch, var(--c) 22%, transparent));
+  background-size: auto;
+  background-color: var(--glass);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--c) 40%, transparent);
+  transition: filter 200ms ease, box-shadow 200ms ease, opacity 180ms ease;
+}
+.obsidian-analytics-dashboard .tile::before { display: none; }
+@media (hover: hover) { .obsidian-analytics-dashboard .tile:hover { filter: brightness(1.14); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--c) 70%, transparent); } }
+
+/* A block comes in once, softly, and leaves nothing on the element afterwards. */
+@media (prefers-reduced-motion: no-preference) {
+  .obsidian-analytics-dashboard .enter { animation: xv-enter 460ms var(--ease-soft) backwards; animation-delay: calc(var(--enter-base) + var(--i, 0) * var(--enter-step)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .obsidian-analytics-dashboard .enter { animation: obsidian-ad-fade-in 300ms ease backwards; animation-delay: calc(var(--i, 0) * 40ms); }
+}
+@keyframes xv-enter { from { opacity: 0; transform: translateY(10px); } }
+
+/* A row of controls wider than a narrow window scrolls sideways instead of pushing the page. */
+.obsidian-analytics-dashboard .toolbar { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-block: 2px; }
+.obsidian-analytics-dashboard .toolbar::-webkit-scrollbar { display: none; }

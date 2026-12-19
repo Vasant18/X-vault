@@ -279,3 +279,55 @@ export function filterBookmarks(rows: Row[], f: BookmarkFilter) {
   if (f.sort === "posted") return list.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : b.c - a.c));
   return list.sort((a, b) => a.h.toLowerCase().localeCompare(b.h.toLowerCase()) || b.c - a.c);
 }
+
+/** "today", "12 days ago", "8 months ago": for dates far enough back that hours do not matter. */
+export function longAgo(ms: number, now: number) {
+  const days = Math.max(0, Math.floor((now - ms) / DAY));
+  if (days < 1) return "today";
+  if (days < 31) return days === 1 ? "yesterday" : `${days} days ago`;
+  if (days < 365) return `${Math.round(days / 30.4)} months ago`.replace(/^1 months/, "1 month");
+  const years = Math.floor(days / 365);
+  return years === 1 ? "1 year ago" : `${years} years ago`;
+}
+
+export type AuthorInfo = { count: number; topics: { id: string; name: string; count: number }[]; activity: number[]; first: number; last: number };
+
+/** What the vault holds from one account. activity: notes saved in each of the last 12 months. */
+export function authorInfo(rows: Row[], handle: string, now: number): AuthorInfo {
+  const key = handle.toLowerCase();
+  const mine = rows.filter((r) => r.h.toLowerCase() === key);
+  const saved = mine.map((r) => r.c).filter(Boolean);
+  return {
+    count: mine.length,
+    topics: topCounts(mine, (r) => r.t, 3).map(([id, count]) => ({ id, name: topicName(id), count })),
+    activity: buckets("year", now).map((b) => mine.filter((r) => r.c >= b.from && r.c < b.to).length),
+    first: saved.length ? Math.min(...saved) : 0,
+    last: saved.length ? Math.max(...saved) : 0,
+  };
+}
+
+/** An older saved post to look at again. The same seed gives the same post, so it holds still between refreshes. */
+export function rediscover(rows: Row[], now: number, seed: number): Row | null {
+  const old = rows.filter((r) => r.s && r.c && now - r.c > 30 * DAY);
+  const pool = old.length ? old : rows.filter((r) => r.s);
+  if (!pool.length) return null;
+  let h = (seed + 1) * 2654435761;
+  h = (h ^ (h >>> 15)) >>> 0;
+  return pool[h % pool.length];
+}
+
+export type Tile<T> = { item: T; x: number; y: number; w: number; h: number };
+
+/** Splits a box into one tile per item, each with an area in proportion to its value. Sizes are in the box's own units. */
+export function mosaic<T>(items: T[], value: (item: T) => number, x: number, y: number, w: number, h: number): Tile<T>[] {
+  if (!items.length) return [];
+  if (items.length === 1) return [{ item: items[0], x, y, w, h }];
+  const total = items.reduce((a, i) => a + value(i), 0) || 1;
+  let acc = value(items[0]), cut = 1;
+  while (cut < items.length - 1 && acc + value(items[cut]) <= total / 2) acc += value(items[cut++]);
+  const f = acc / total;
+  const a = items.slice(0, cut), b = items.slice(cut);
+  return w >= h
+    ? [...mosaic(a, value, x, y, w * f, h), ...mosaic(b, value, x + w * f, y, w * (1 - f), h)]
+    : [...mosaic(a, value, x, y, w, h * f), ...mosaic(b, value, x, y + h * f, w, h * (1 - f))];
+}

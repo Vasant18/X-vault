@@ -1,23 +1,30 @@
 import { useId, useMemo, useState, type CSSProperties } from "react";
-import { firstLine, fmt, longDate, plural, rangeView, RANGES, type Kpi, type RangeId, type RangeView, type ReplyPick } from "@/lib/model";
+import { clock, firstLine, fmt, longAgo, longDate, plural, rangeView, rediscover, RANGES, topicName, type Kpi, type RangeId, type RangeView, type ReplyPick } from "@/lib/model";
+import { V } from "@/lib/vault";
 import { ArrowRightIcon, TrendIcon } from "@/obsidianui/icons";
-import { Digits, Segmented, Sparkline } from "@/obsidianui/ui";
+import { Digits, Sparkline } from "@/obsidianui/ui";
+import { Handle } from "../AuthorCard";
 import { useDash } from "../context";
-import { BookmarkIcon, FeedIcon, HalftoneYear, Monogram, PeopleIcon, PlusIcon, PriorityPill, ReplyIcon } from "../parts";
+import { Button, Seg } from "../glass";
+import { BookmarkIcon, ExternalIcon, FeedIcon, HalftoneYear, Monogram, NoteIcon, PeopleIcon, PlusIcon, PriorityPill, RefreshIcon, ReplyIcon } from "../parts";
 
 const KPI_ICONS = { bookmark: BookmarkIcon, plus: PlusIcon, people: PeopleIcon, feed: FeedIcon, reply: ReplyIcon } as const;
 const RANGE_WORD: Record<RangeId, string> = { week: "this week", month: "in 30 days", year: "in 12 months" };
 
 export function OverviewPage() {
-  const { store, picks, topics, navigate, showBookmarks, selection, select } = useDash();
+  const { store, picks, topics, navigate, showBookmarks, selection, select, toast } = useDash();
   const id = useId();
   const [range, setRange] = useState<RangeId>("month");
+  const [turn, setTurn] = useState(0);
   const { rows, feed, status, now } = store;
   const feedToday = Math.max(feed?.today ?? 0, status?.feed.today ?? 0);
   const view = useMemo(() => rangeView(rows, range, now, feed?.hours ?? [], feedToday), [rows, range, now, feed, feedToday]);
   const first = useMemo(() => rows.reduce((min, r) => (r.d && (!min || r.d < min) ? r.d : min), ""), [rows]);
   const authors = useMemo(() => new Set(rows.map((r) => r.h).filter(Boolean)).size, [rows]);
   const top = picks.slice(0, 3);
+  // The same post all day, until "Another one" is pressed.
+  const again = useMemo(() => rediscover(rows, now, Math.floor(now / 86400e3) + turn * 7919), [rows, Math.floor(now / 86400e3), turn]);
+  const digest = store.digests[0];
 
   return (
     <div className="page-content">
@@ -30,7 +37,7 @@ export function OverviewPage() {
             </span>
           </p>
         </div>
-        <Segmented label="Date range" options={RANGES} value={range} onChange={setRange} />
+        <Seg label="Date range" options={RANGES} value={range} onChange={setRange} />
       </header>
 
       <section className="card hero enter" style={{ "--i": 1.6 } as CSSProperties} aria-labelledby={`${id}-hero`}>
@@ -81,6 +88,66 @@ export function OverviewPage() {
             </h2>
           </header>
           <Leaderboard view={view} onPick={(handle) => showBookmarks({ q: `@${handle}` })} />
+        </section>
+      </div>
+
+      <div className="overview-grid">
+        <section className="card redis enter" style={{ "--i": 4 } as CSSProperties} aria-labelledby={`${id}-again`}>
+          <header className="card-head">
+            <h2 id={`${id}-again`} className="card-title">
+              From your vault
+            </h2>
+            {again && (
+              <button type="button" className="link-more" onClick={() => setTurn((t) => t + 1)}>
+                Another one
+                <RefreshIcon size={13} />
+              </button>
+            )}
+          </header>
+          {again ? (
+            <div key={again.f} className="redis-body swap-in">
+              <p className="redis-when">You saved this {longAgo(again.c, now)}</p>
+              <p className="redis-text">{again.s}</p>
+              <div className="redis-foot">
+                <Monogram name={again.h || "?"} size={22} />
+                <Handle handle={again.h} />
+                <span className="redis-topic">{topicName(again.t)}</span>
+                <Button size="sm" icon={<NoteIcon size={15} />} onClick={async () => ((await store.openNote(again)) ? toast("Opened in Obsidian") : toast("Obsidian did not open the note", "error"))}>
+                  Open the note
+                </Button>
+                {V.xUrl(again.u) && (
+                  <Button size="sm" icon={<ExternalIcon size={15} />} asChild>
+                    <a href={V.xUrl(again.u)!} target="_blank" rel="noopener noreferrer">
+                      Open on X
+                    </a>
+                  </Button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <p className="block-empty">Older saved posts come back here, one a day, so the vault does not turn into a drawer you never open.</p>
+          )}
+        </section>
+
+        <section className="card enter" style={{ "--i": 4.3 } as CSSProperties} aria-labelledby={`${id}-themes`}>
+          <header className="card-head">
+            <h2 id={`${id}-themes`} className="card-title">
+              What your feed is about today
+            </h2>
+            {digest && <span className="card-aside">at {clock(digest.at)}</span>}
+          </header>
+          {digest?.data.themes.length ? (
+            <>
+              <ul className="themes">
+                {digest.data.themes.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+              <p className="themes-foot">{digest.data.summary.split(" · ")[0]}</p>
+            </>
+          ) : (
+            <p className="block-empty">{status?.feed.enabled ? "The next digest sums up your feed in a few lines here." : "Turn on feed logging in Settings to get a short summary of your feed here."}</p>
+          )}
         </section>
       </div>
 
@@ -176,9 +243,11 @@ function Leaderboard({ view, onPick }: { view: RangeView; onPick: (handle: strin
           <Monogram name={r.handle} size={32} />
           <div className="leader-main">
             <div className="leader-line">
-              <button type="button" className="leader-name leader-link" onClick={() => onPick(r.handle)}>
-                @{r.handle}
-              </button>
+              <Handle handle={r.handle}>
+                <button type="button" className="leader-name leader-link" onClick={() => onPick(r.handle)}>
+                  @{r.handle}
+                </button>
+              </Handle>
               <span className="leader-count">
                 <Digits value={r.count} delay={560 + i * 80} /> saved
               </span>
@@ -200,7 +269,7 @@ export function PickRow({ pick, selected, onOpen }: { pick: ReplyPick; selected:
       <div className="pr-text">
         <p className="pr-title">{firstLine(pick.text || pick.quoted?.text || "Media only")}</p>
         <p className="pr-sub">
-          @{pick.handle}, {pick.age} old when picked
+          <Handle handle={pick.handle} />, {pick.age} old when picked
         </p>
       </div>
       <PriorityPill priority={pick.priority} action={pick.action} />

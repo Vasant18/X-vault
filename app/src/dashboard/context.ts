@@ -21,7 +21,8 @@ type Dash = {
   bookmarks: BookmarkView;
   showBookmarks: (change: Partial<BookmarkView>) => void;
   setBookmarks: (change: Partial<BookmarkView>) => void;
-  toast: (text: string) => void;
+  toast: (text: string, kind?: "ok" | "error") => void;
+  openPalette: () => void;
 };
 
 export const DashContext = createContext<Dash | null>(null);

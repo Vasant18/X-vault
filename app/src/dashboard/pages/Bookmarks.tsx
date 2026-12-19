@@ -2,8 +2,10 @@ import { useMemo, useState, type CSSProperties } from "react";
 import { ago, filterBookmarks, fmt, longDate, plural, topicName } from "@/lib/model";
 import { V, type Row } from "@/lib/vault";
 import { SearchIcon } from "@/obsidianui/icons";
-import { Segmented } from "@/obsidianui/ui";
+import { Skeleton } from "@/obsidianui/skeleton";
+import { Handle } from "../AuthorCard";
 import { useDash } from "../context";
+import { Button, Seg } from "../glass";
 import { ExternalIcon, Monogram, NoteIcon } from "../parts";
 
 const SORTS = [
@@ -49,7 +51,7 @@ export function BookmarksPage() {
           <span className="sr-only">Search bookmarks</span>
           <input type="search" value={bookmarks.q} placeholder="Search by words or @handle" onChange={(e) => change({ q: e.target.value })} spellCheck={false} autoComplete="off" />
         </label>
-        <Segmented label="Order" options={SORTS} value={bookmarks.sort} onChange={(sort) => change({ sort })} />
+        <Seg label="Order" options={SORTS} value={bookmarks.sort} onChange={(sort) => change({ sort })} />
       </div>
 
       <div className="chips enter" style={{ "--i": 2.4 } as CSSProperties} role="group" aria-label="Topic">
@@ -75,14 +77,26 @@ export function BookmarksPage() {
         )}
       </div>
 
-      {list.length === 0 ? (
+      {store.rows.length === 0 && store.loading ? (
+        <ul className="review-list" aria-label="Reading the vault">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <li key={i} className="review-row">
+              <Skeleton className="size-8 rounded-[10px]" />
+              <div className="review-main">
+                <Skeleton className="h-4 w-[46%]" />
+                <Skeleton className="mt-2 h-3 w-[28%]" />
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : list.length === 0 ? (
         <div className="empty enter" style={{ "--i": 3 } as CSSProperties}>
           <p className="empty-title">{store.rows.length ? "No bookmark matches" : "No bookmarks yet"}</p>
           <p className="empty-sub">{store.rows.length ? "Try fewer words or another topic." : "Bookmark a post on X and it is saved to the vault within seconds."}</p>
           {filtered && (
-            <button type="button" className="btn press" onClick={() => change({ q: "", topic: "", day: "" })}>
+            <Button onClick={() => change({ q: "", topic: "", day: "" })}>
               Clear the filters
-            </button>
+            </Button>
           )}
         </div>
       ) : (
@@ -93,9 +107,9 @@ export function BookmarksPage() {
             ))}
           </ul>
           {list.length > limit && (
-            <button type="button" className="btn press more" onClick={() => setLimit((n) => n + PAGE)}>
+            <Button className="more" onClick={() => setLimit((n) => n + PAGE)}>
               Show {Math.min(PAGE, list.length - limit)} more
-            </button>
+            </Button>
           )}
         </>
       )}
@@ -115,7 +129,7 @@ function BookmarkRow({ row, index, now, color, selected, onOpen }: { row: Row; i
         <p className="review-meta">
           <span className="review-author">
             <Monogram name={row.h || "?"} size={22} />
-            {row.h ? `@${row.h}` : "Unknown"}
+            <Handle handle={row.h} />
           </span>
           <span aria-hidden="true">·</span>
           <span>{topicName(row.t)}</span>

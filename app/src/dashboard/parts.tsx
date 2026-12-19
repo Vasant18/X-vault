@@ -1,4 +1,4 @@
-// Small pieces shared by the pages and the popup: icons the block does not ship, the letter
+// Small pieces shared by the pages and the popup: icons the block does not ship, the dot
 // avatar, priority pills, notices and the halftone year.
 import { useMemo, type CSSProperties, type ReactNode, type SVGProps } from "react";
 import { cn } from "@/lib/utils";
@@ -84,12 +84,36 @@ export const NoteIcon = (p: IconProps) => (
   </Svg>
 );
 
-/** Letter avatar: X gives the vault no profile pictures, so each account gets its initial on its own colour. */
+const GRID = 5;
+
+/** Which of the 5 by 5 dots are on for a name: mirrored left to right, the same every time. */
+export function dotPattern(name: string) {
+  let h = 2166136261;
+  for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 16777619);
+  h ^= h >>> 13;
+  const on: boolean[] = [];
+  for (let row = 0; row < GRID; row++) {
+    for (let col = 0; col < GRID; col++) {
+      const half = Math.min(col, GRID - 1 - col);
+      on.push(((h >>> (row * 3 + half)) & 1) === 1);
+    }
+  }
+  // A name that hashes to almost nothing still gets a centre column.
+  if (on.filter(Boolean).length < 6) for (let row = 0; row < GRID; row++) on[row * GRID + 2] = true;
+  return on;
+}
+
+/** Dot avatar: X gives the vault no profile pictures, so each account gets its own pattern of dots in its own colour. */
 export function Monogram({ name, size, className }: { name: string; size: 22 | 32 | 40; className?: string }) {
-  const letter = (name.replace(/^[@_]+/, "")[0] ?? "?").toUpperCase();
+  const key = name.replace(/^@/, "").toLowerCase();
+  const on = useMemo(() => dotPattern(key), [key]);
   return (
-    <span className={cn("avatar mono", `avatar-${size}`, className)} style={{ "--c": colorFor(name.toLowerCase()) } as CSSProperties} aria-hidden="true">
-      {letter}
+    <span className={cn("avatar mono", `avatar-${size}`, className)} style={{ "--c": colorFor(key) } as CSSProperties} aria-hidden="true">
+      <svg viewBox="0 0 7 7" focusable="false">
+        {on.map((lit, i) => (
+          <circle key={i} cx={1.5 + (i % GRID)} cy={1.5 + Math.floor(i / GRID)} r={lit ? 0.42 : 0.16} opacity={lit ? 1 : 0.32} />
+        ))}
+      </svg>
     </span>
   );
 }

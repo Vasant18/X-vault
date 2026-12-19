@@ -1,0 +1,110 @@
+/* What opens above the dashboard and is drawn outside its root: the command palette, the author
+   card and the toasts. They read the tokens on <html> (see tailwind.css). */
+
+/* ───────── Command palette ───────── */
+.xv-palette-overlay { background: rgb(0 0 0 / 0.3); backdrop-filter: blur(6px); }
+.xv-palette {
+  top: 13vh;
+  translate: -50% 0;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  width: min(640px, calc(100% - 32px));
+  max-width: none;
+  border-radius: 26px;
+  border: 0;
+  color: var(--popover-foreground);
+  background: color-mix(in srgb, var(--popover) 62%, transparent);
+  backdrop-filter: blur(30px) saturate(180%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    0 30px 80px -20px rgb(0 0 0 / 0.65);
+  font-size: 14.5px;
+}
+.xv-palette [cmdk-root] { background: transparent; border-radius: 0; }
+.xv-palette [data-slot="command-input-wrapper"] { height: 52px; gap: 10px; padding: 0 16px; }
+.xv-palette [cmdk-input] { height: 52px; font-size: 16px; }
+.xv-palette [cmdk-list] { max-height: min(430px, 56vh); padding: 6px; scrollbar-width: thin; scroll-padding-block: 6px; }
+.xv-palette [cmdk-group-heading] { padding: 10px 10px 5px; font-size: 12px; font-weight: 500; color: var(--muted-foreground); }
+.xv-palette [cmdk-item] {
+  gap: 11px;
+  min-height: 42px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  cursor: pointer;
+}
+.xv-palette [cmdk-item][data-selected="true"] { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent); }
+.xv-palette [cmdk-empty] { padding: 34px 16px; color: var(--muted-foreground); }
+.xv-pal-icon { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--muted-foreground); background: var(--hover); }
+.xv-palette [cmdk-item][data-selected="true"] .xv-pal-icon { color: var(--accent); }
+.xv-pal-text { flex: 1; min-width: 0; display: grid; }
+.xv-pal-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.xv-pal-sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12.5px; color: var(--muted-foreground); }
+.xv-pal-hint { flex: none; font-size: 12.5px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.xv-pal-foot { display: flex; align-items: center; gap: 16px; height: 38px; padding: 0 14px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--muted-foreground); }
+.xv-pal-foot span { display: inline-flex; align-items: center; gap: 6px; }
+.xv-pal-foot .xv-pal-brand { margin-left: auto; }
+
+/* ───────── Dot avatar outside the dashboard root ───────── */
+.xv-mono {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 30%, transparent);
+}
+.xv-mono svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+
+/* ───────── Author card ───────── */
+.xv-author {
+  width: 292px;
+  padding: 14px;
+  border-radius: 22px;
+  border: 0;
+  color: var(--popover-foreground);
+  background: color-mix(in srgb, var(--popover) 60%, transparent);
+  backdrop-filter: blur(26px) saturate(180%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    0 22px 50px -18px rgb(0 0 0 / 0.6);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.xv-author-head { display: flex; align-items: center; gap: 11px; }
+.xv-author-name { font-size: 15px; font-weight: 600; }
+.xv-author-sub { font-size: 12.5px; color: var(--muted-foreground); }
+.xv-author-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.xv-author-stats div { padding: 8px 9px; border-radius: 10px; background: var(--hover); }
+.xv-author-stats b { display: block; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.xv-author-stats span { font-size: 11.5px; color: var(--muted-foreground); }
+.xv-author-bars { display: flex; align-items: flex-end; gap: 3px; height: 30px; margin-top: 12px; }
+.xv-author-bars i { flex: 1; min-height: 3px; height: calc(var(--h) * 100%); border-radius: 2px; background: color-mix(in srgb, var(--c) 72%, transparent); }
+.xv-author-note { margin-top: 5px; font-size: 11.5px; color: var(--muted-foreground); }
+.xv-author-topics { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 11px; }
+.xv-author-topics span { display: inline-flex; align-items: center; gap: 6px; height: 23px; padding: 0 9px; border-radius: 999px; font-size: 12px; background: var(--hover); }
+.xv-author-topics i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.xv-author-actions { display: flex; gap: 6px; margin-top: 13px; }
+.xv-author-actions :is(a, button) {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 31px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--border);
+  transition: background-color 150ms ease;
+}
+.xv-author-actions :is(a, button):hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+
+/* ───────── Toasts ───────── */
+html { --radius: 12px; }
+[data-sonner-toast] { font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif; font-size: 13.5px; box-shadow: 0 14px 34px -14px rgb(0 0 0 / 0.55) !important; }

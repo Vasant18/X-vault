@@ -2,8 +2,11 @@ import { useId, useMemo, useState, type CSSProperties } from "react";
 import { ago, clock, compact, filterFeed, firstLine, fmt, pickStats, plural, postTime, PRIORITY_LABEL, until, type FeedSort, type Priority, type ReplyPick } from "@/lib/model";
 import type { FeedPost } from "@/lib/vault";
 import { ArrowRightIcon, MessageIcon, SearchIcon } from "@/obsidianui/icons";
-import { Digits, Segmented } from "@/obsidianui/ui";
+import { Digits } from "@/obsidianui/ui";
+import { Handle } from "../AuthorCard";
 import { useDash } from "../context";
+import { Ring } from "../dots";
+import { Button, Seg } from "../glass";
 import { Monogram, PriorityDot, PriorityPill } from "../parts";
 
 type FilterId = "all" | Priority;
@@ -65,7 +68,8 @@ export function RepliesPage() {
 
   async function keep() {
     const r = await store.keep();
-    toast(!r || r.error ? `The digests could not be kept: ${r?.error ?? "no answer"}` : r.kept?.length ? `${r.kept.length} kept in ${r.folder}` : "There are no digests to keep");
+    if (!r || r.error) toast(`The digests could not be kept: ${r?.error ?? "no answer"}`, "error");
+    else toast(r.kept?.length ? `${r.kept.length} kept in ${r.folder}` : "There are no digests to keep");
   }
 
   return (
@@ -120,17 +124,24 @@ export function RepliesPage() {
           </header>
           {cleanup?.enabled ? (
             <>
-              <p className="clean-time">
-                {clock(cleanup.deleteAt)}
-                <span>{until(cleanup.deleteAt, now)}</span>
-              </p>
+              <div className="clean-top">
+                <Ring part={(cleanup.deleteAt - now) / 86400e3} />
+                <p className="clean-time">
+                  <b>
+                    {clock(cleanup.deleteAt).slice(0, 2)}
+                    <i>:</i>
+                    {clock(cleanup.deleteAt).slice(3)}
+                  </b>
+                  <span>{until(cleanup.deleteAt, now)}</span>
+                </p>
+              </div>
               <p className="clean-note">
                 {digests.length ? `${plural(digests.length, "digest", "digests")} and the logged posts are deleted then. You get a warning ${cleanup.warnMin} minutes before.` : "Nothing to delete yet. Digests and logged posts are deleted at this time every day, after a warning."}
               </p>
               <div className="clean-actions">
-                <button type="button" className="btn press" disabled={!digests.length} onClick={keep}>
+                <Button disabled={!digests.length} onClick={keep}>
                   Keep today's digests
-                </button>
+                </Button>
                 {cleanup.kept.length > 0 && <span className="clean-kept">{cleanup.kept.length} kept in {cleanup.archive}</span>}
               </div>
             </>
@@ -138,9 +149,9 @@ export function RepliesPage() {
             <>
               <p className="clean-note">The daily cleanup is off, so digests and logged posts stay in the vault.</p>
               <div className="clean-actions">
-                <button type="button" className="btn press" onClick={() => navigate("settings")}>
+                <Button onClick={() => navigate("settings")}>
                   Open Settings
-                </button>
+                </Button>
               </div>
             </>
           )}
@@ -148,14 +159,14 @@ export function RepliesPage() {
       </div>
 
       <div className="toolbar enter" style={{ "--i": 3 } as CSSProperties}>
-        <Segmented label="Which posts" options={views} value={view} onChange={setView} />
+        <Seg label="Which posts" size="lg" options={views} value={view} onChange={setView} />
       </div>
 
       {view === "picked" ? (
         <>
           {picks.length > 0 && (
             <div className="toolbar">
-              <Segmented label="Filter by priority" options={options} value={filter} onChange={setFilter} className="seg-wide" />
+              <Seg label="Filter by priority" options={options} value={filter} onChange={setFilter} />
             </div>
           )}
           {picks.length === 0 ? (
@@ -168,22 +179,22 @@ export function RepliesPage() {
               </p>
               {status?.feed.enabled ? (
                 posts.length > 0 && (
-                  <button type="button" className="btn press" onClick={() => setView("all")}>
+                  <Button onClick={() => setView("all")}>
                     Show all posts
-                  </button>
+                  </Button>
                 )
               ) : (
-                <button type="button" className="btn press" onClick={() => navigate("settings")}>
+                <Button onClick={() => navigate("settings")}>
                   Open Settings
-                </button>
+                </Button>
               )}
             </div>
           ) : list.length === 0 ? (
             <div className="empty">
               <p className="empty-title">Nothing under "{LABEL[filter]}"</p>
-              <button type="button" className="btn press" onClick={() => setFilter("all")}>
+              <Button onClick={() => setFilter("all")}>
                 Show all
-              </button>
+              </Button>
             </div>
           ) : (
             <ul key={filter} className="review-list" aria-label={`${LABEL[filter]} picks`}>
@@ -201,7 +212,7 @@ export function RepliesPage() {
               <span className="sr-only">Search the logged posts</span>
               <input type="search" value={q} placeholder="Search by words or @handle" onChange={(e) => change(() => setQ(e.target.value))} spellCheck={false} autoComplete="off" />
             </label>
-            <Segmented label="Order" options={SORTS} value={sort} onChange={(next) => change(() => setSort(next))} />
+            <Seg label="Order" options={SORTS} value={sort} onChange={(next) => change(() => setSort(next))} />
           </div>
           <div className="chips" role="group" aria-label="Narrow the list">
             <button type="button" className="chip press" aria-pressed={following} onClick={() => change(() => setFollowing((v) => !v))}>
@@ -217,17 +228,15 @@ export function RepliesPage() {
               <p className="empty-title">No posts logged yet</p>
               <p className="empty-sub">{status?.feed.enabled ? "Open x.com/home and scroll. Every post that loads is listed here." : "Feed logging is off. Turn it on to list the posts of your Home timeline here."}</p>
               {!status?.feed.enabled && (
-                <button type="button" className="btn press" onClick={() => navigate("settings")}>
+                <Button onClick={() => navigate("settings")}>
                   Open Settings
-                </button>
+                </Button>
               )}
             </div>
           ) : feedList.length === 0 ? (
             <div className="empty">
               <p className="empty-title">No post matches</p>
-              <button
-                type="button"
-                className="btn press"
+              <Button
                 onClick={() => {
                   setQ("");
                   setFollowing(false);
@@ -235,7 +244,7 @@ export function RepliesPage() {
                 }}
               >
                 Clear the filters
-              </button>
+              </Button>
             </div>
           ) : (
             <>
@@ -245,9 +254,9 @@ export function RepliesPage() {
                 ))}
               </ul>
               {feedList.length > limit && (
-                <button type="button" className="btn press more" onClick={() => setLimit((n) => n + PAGE)}>
+                <Button className="more" onClick={() => setLimit((n) => n + PAGE)}>
                   Show {Math.min(PAGE, feedList.length - limit)} more
-                </button>
+                </Button>
               )}
             </>
           )}
@@ -266,7 +275,8 @@ function ReplyRow({ pick, index, selected, onOpen }: { pick: ReplyPick; index: n
         <p className="pr-title">{firstLine(pick.text || pick.quoted?.text || "Media only")}</p>
         <p className="review-meta">
           <span className="review-author">
-            <Monogram name={pick.handle} size={22} />@{pick.handle}
+            <Monogram name={pick.handle} size={22} />
+            <Handle handle={pick.handle} />
           </span>
           <span aria-hidden="true">·</span>
           <span>
@@ -306,7 +316,7 @@ function FeedRow({ post, now, pick, drafts, selected, onOpen }: { post: FeedPost
       <div className="review-main">
         <p className="pr-title">{firstLine(post.text || post.quoted?.text || "Media only")}</p>
         <p className="review-meta">
-          <span className="review-author">@{post.handle}</span>
+          <Handle handle={post.handle} className="review-author" />
           {post.following && <span className="follow-tag">you follow</span>}
           <span aria-hidden="true">·</span>
           <span>{ago(postTime(post), now)}</span>

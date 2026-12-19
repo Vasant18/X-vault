@@ -3,6 +3,7 @@ import { ago, plural, type TopicCard } from "@/lib/model";
 import { ArrowRightIcon } from "@/obsidianui/icons";
 import { Digits, formatCount } from "@/obsidianui/ui";
 import { useDash } from "../context";
+import { TopicMosaic } from "../dots";
 import { BookmarkIcon, PeopleIcon } from "../parts";
 
 export function TopicsPage() {
@@ -24,11 +25,16 @@ export function TopicsPage() {
           <p className="empty-sub">Each bookmark gets a topic when it is saved. Bookmark a post on X to start.</p>
         </div>
       ) : (
-        <ul className="repo-grid" aria-label="Topics">
+        <>
+          <div className="enter" style={{ "--i": 1.6 } as CSSProperties}>
+            <TopicMosaic topics={topics} onPick={(id) => showBookmarks({ topic: id })} />
+          </div>
+          <ul className="repo-grid" aria-label="Topics">
           {topics.map((t, i) => (
             <TopicTile key={t.id} topic={t} index={i} now={store.now} onOpen={() => showBookmarks({ topic: t.id })} />
           ))}
-        </ul>
+          </ul>
+        </>
       )}
     </div>
   );

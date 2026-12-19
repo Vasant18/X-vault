@@ -1,8 +1,8 @@
 import { useEffect, useId, useState, type CSSProperties } from "react";
 import { ACCENTS, CONN_TEXT, type Accent, type Theme } from "@/lib/store";
 import { CheckIcon } from "@/obsidianui/icons";
-import { Segmented, Switch } from "@/obsidianui/ui";
 import { useDash } from "../context";
+import { Button, Seg, Toggle } from "../glass";
 
 const THEMES = [
   { id: "system", label: "System" },
@@ -58,7 +58,7 @@ export function SettingsPage() {
                 <p className="setting-title">Theme</p>
                 <p className="setting-detail">System follows the light or dark setting of this computer.</p>
               </div>
-              <Segmented label="Theme" options={THEMES} value={store.theme} onChange={store.setTheme} />
+              <Seg label="Theme" options={THEMES} value={store.theme} onChange={store.setTheme} />
             </li>
             <li className="setting-row">
               <div>
@@ -92,7 +92,7 @@ export function SettingsPage() {
                   Posts that load in your timeline are logged so the digest can pick the ones worth a reply. Ads are dropped.
                 </p>
               </div>
-              <Switch checked={Boolean(feed?.enabled)} onChange={(v) => store.set(v ? { feedEnabled: true } : { feedEnabled: false, feedRefresh: false })} labelledBy={`${id}-log`} describedBy={`${id}-log-d`} />
+              <Toggle label="Log my Home and Following feed" checked={Boolean(feed?.enabled)} onChange={(v) => store.set(v ? { feedEnabled: true } : { feedEnabled: false, feedRefresh: false })} />
             </li>
             <li className="setting-row">
               <div>
@@ -103,7 +103,7 @@ export function SettingsPage() {
                   About every 30 minutes, never while you are looking at that tab. This is automated activity on your account.
                 </p>
               </div>
-              <Switch checked={Boolean(feed?.refresh)} onChange={(v) => store.set(v ? { feedEnabled: true, feedRefresh: true } : { feedRefresh: false })} labelledBy={`${id}-bg`} describedBy={`${id}-bg-d`} />
+              <Toggle label="Refresh a pinned x.com/home tab in the background" checked={Boolean(feed?.refresh)} onChange={(v) => store.set(v ? { feedEnabled: true, feedRefresh: true } : { feedRefresh: false })} />
             </li>
           </ul>
         </section>
@@ -122,7 +122,7 @@ export function SettingsPage() {
                   Digests and logged posts are deleted once a day. You always get a warning first, here and as a notification on this computer.
                 </p>
               </div>
-              <Switch checked={Boolean(cleanup?.enabled)} onChange={(v) => store.set({ cleanupEnabled: v })} labelledBy={`${id}-del`} describedBy={`${id}-del-d`} />
+              <Toggle label="Delete the feed every day" checked={Boolean(cleanup?.enabled)} onChange={(v) => store.set({ cleanupEnabled: v })} />
             </li>
             <li className="setting-row">
               <div>
@@ -145,9 +145,7 @@ export function SettingsPage() {
                 <p className="setting-title">Notifications</p>
                 <p className="setting-detail">If the test does not appear, allow notifications for Google Chrome in your system settings.</p>
               </div>
-              <button type="button" className="btn press" onClick={async () => toast((await store.notifyTest())?.ok ? "Test notification sent" : "Chrome could not send it")}>
-                Send a test
-              </button>
+              <Button onClick={async () => ((await store.notifyTest())?.ok ? toast("Test notification sent") : toast("Chrome could not send it", "error"))}>Send a test</Button>
             </li>
           </ul>
         </section>
@@ -164,9 +162,9 @@ export function SettingsPage() {
                   {cfg ? `${cfg.baseUrl}, bookmarks in "${cfg.folder}", feed in "${cfg.feedFolder}".` : ""} The API key, folders and the authors saved in full are on their own page.
                 </p>
               </div>
-              <a className="btn press" href="../options.html">
-                Connection and folders
-              </a>
+              <Button asChild>
+                <a href="../options.html">Connection and folders</a>
+              </Button>
             </li>
           </ul>
         </section>
