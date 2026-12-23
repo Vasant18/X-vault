@@ -1,0 +1,21 @@
+@startuml bookmark-flow
+title A bookmark becomes a note
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+actor You as U
+participant "x.com" as X
+participant "Page hook\n(inject.js)" as I
+participant "Relay" as R
+participant "Service worker" as B
+participant "Obsidian\nLocal REST API" as O
+
+U -> X : Bookmark
+X --> I : X's own GraphQL answer
+I -> I : parse the post: text, quote,\nlinks, media, counts
+I -> R : postMessage
+R -> B : chrome.runtime message
+B -> B : the note: front matter, topics,\nthe template
+B -> O : PUT X Bookmarks/<date> <handle> - <text>.md
+O --> B : 204
+note over B : already saved? left as it is;\nObsidian closed? kept and tried again
+@enduml

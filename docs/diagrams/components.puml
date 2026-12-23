@@ -1,0 +1,38 @@
+@startuml components
+title X-vault: the extension's parts, the dashboard, the digest
+left to right direction
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam packageStyle rectangle
+
+package "extension (Chrome, MV3)" {
+  component "inject.js\npage hook" as inject
+  component "relay.js\nisolated world" as relay
+  component "lib.js\nparser, note\ntemplate, topics" as lib
+  component "background.js\nservice worker" as bg
+  component "sync.js\nvault writer" as sync
+  component "feed.js, author.js,\ncleanup.js" as modes
+  component "feedtab.js\nbackground refresh" as feedtab
+  component "vault.js\nread side" as vault
+}
+package "app (React, builds to extension/ui)" {
+  component "dashboard" as dash
+  component "popup" as popup
+}
+component "digest/digest.py" as digest
+database "Obsidian vault\n(Local REST API)" as obs
+
+inject --> lib
+inject --> relay : postMessage
+relay --> bg : chrome.runtime
+bg --> lib
+bg --> sync
+bg --> modes
+sync --> obs : PUT notes
+modes --> obs
+dash --> vault
+popup --> vault
+vault --> obs : GET, search
+digest --> obs : reads logs,\nwrites digests
+@enduml

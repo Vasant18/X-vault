@@ -1,0 +1,27 @@
+@startuml digest-flow
+title The digest, and Write 3 options
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+participant "Extension" as E
+participant "Vault" as V
+participant "digest.py" as D
+participant "Anthropic API" as A
+actor You as U
+
+E -> V : X Feed/raw/<hour>.jsonl, as the timeline loads
+== every 3 hours ==
+D -> V : read the new logs
+D -> A : which posts are worth a reply?\nthree drafts for each, in your voice
+D -> V : X Feed/Digest <time>.md
+== on request (--watch) ==
+U -> E : Write 3 options (funny, blunt, short...)
+E -> V : a request file
+D -> V : sees it
+D -> A : three options for this post
+D -> V : X Feed/replies/<post id> <time>.json
+E -> V : reads the answer
+E --> U : the options, to edit and open in X's compose box
+== once a day ==
+E -> U : a warning, and Keep
+E -> V : the logs and digests deleted
+@enduml
