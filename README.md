@@ -40,16 +40,21 @@ The screenshots use invented accounts and posts.
 
 ## How it works
 
-```
- x.com in Chrome                 your computer                        Obsidian vault
- ───────────────                 ─────────────                        ──────────────
- you click Bookmark   ──▶  extension reads X's own answer  ──▶   X Bookmarks/2026-01-05 handle - text.md
- your Home timeline   ──▶  extension logs the posts        ──▶   X Feed/raw/2026-01-05-14.jsonl
-                           digest.py (every 3 h) + Claude  ──▶   X Feed/Digest 2026-01-05 1500.md
- "Write 3 options",   ──▶  digest.py --watch + Claude      ──▶   X Feed/replies/<post id> <time>.json
- "Ask about this post"
-                           dashboard reads the vault       ◀──   (one search request)
-```
+![X-vault's architecture](docs/diagrams/xvault-architecture.svg)
+
+A hook in the page reads X's own answers, the ones your browser already receives,
+and the extension's service worker turns each post into a note and writes it into
+the vault. The dashboard reads the vault back. The digest, if you set it up, reads
+the logged feed from the vault and writes its drafts there too.
+
+| | |
+|---|---|
+| [The extension's parts, the dashboard, the digest](docs/diagrams/components.svg) | ![](docs/diagrams/components.svg) |
+| [A bookmark becomes a note](docs/diagrams/bookmark-flow.svg) | ![](docs/diagrams/bookmark-flow.svg) |
+| [The digest, and Write 3 options](docs/diagrams/digest-flow.svg) | ![](docs/diagrams/digest-flow.svg) |
+
+The PlantUML sources and the Excalidraw file are beside the renders in
+[docs/diagrams](docs/diagrams).
 
 The extension talks to Obsidian through the
 [Local REST API](https://github.com/coddingtonbear/obsidian-local-rest-api) plugin, on
@@ -91,12 +96,12 @@ source: X
 author: "Ada Codes"
 handle: "@ada_codes"
 url: https://x.com/ada_codes/status/2109378763305767194
-date: 2026-10-12
+date: YYYY-MM-DD
 ---
 
 # @ada_codes: LLM agents are like interns give them a crisp spec
 
-- **Author:** Ada Codes (@ada_codes) · **Date:** 2026-10-12 · [View on X](https://x.com/...)
+- **Author:** Ada Codes (@ada_codes) · **Date:** YYYY-MM-DD · [View on X](https://x.com/...)
 - **Likes:** 12,034 · **Reposts:** 1,200 · **Views:** 980,123
 
 ## Post

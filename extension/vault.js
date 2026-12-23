@@ -220,7 +220,7 @@
 
   const xUrl = u => { try { const p = new URL(u); return p.protocol === 'https:' && /^(x|twitter)\.com$/.test(p.hostname) ? p.href : null; } catch (e) { return null; } };
 
-  // The digest note written by ~/x-feed-digest/digest.py, back into data.
+  // The digest note written by digest/digest.py, back into data.
   function parseDigest(md) {
     const out = { created: (/^created: (.+)$/m.exec(md) || [])[1] || null, summary: '', themes: [], groups: [], picks: 0 };
     const sum = /^\*(\d+ posts seen[^\n]*)\*$/m.exec(md);

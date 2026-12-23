@@ -1,5 +1,5 @@
 // Feed mode: every Home / Following timeline tweet that loads is appended, once, to an hourly
-// JSONL file in "<feedFolder>/raw/". ~/x-feed-digest reads these, writes the 3-hourly digest
+// JSONL file in "<feedFolder>/raw/". digest/digest.py reads these, writes the 3-hourly digest
 // and deletes files older than a day. Pure enough to run under node (see test/test_feed.js).
 (function () {
   const root = typeof globalThis !== 'undefined' ? globalThis : self;
