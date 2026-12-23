@@ -1,75 +1,75 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1640" height="1000" viewBox="0 0 1640 1000">
-<rect width="1640" height="1000" fill="#1e1e1e"/>
-<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
-<rect x="40" y="130" width="340" height="560" rx="14" fill="#e8a23d" fill-opacity="0.08" stroke="#e8a23d" stroke-width="1"/>
-<rect x="540" y="130" width="520" height="600" rx="14" fill="#4aa3df" fill-opacity="0.08" stroke="#4aa3df" stroke-width="1"/>
-<rect x="1220" y="130" width="380" height="420" rx="14" fill="#b48ad8" fill-opacity="0.08" stroke="#b48ad8" stroke-width="1"/>
-<rect x="1220" y="610" width="380" height="320" rx="14" fill="#5fbf8f" fill-opacity="0.08" stroke="#5fbf8f" stroke-width="1"/>
-<rect x="70" y="190" width="280" height="100" rx="14" fill="#262626" stroke="#e8a23d" stroke-width="2"/>
-<rect x="70" y="340" width="280" height="100" rx="14" fill="#262626" stroke="#e8a23d" stroke-width="2"/>
-<rect x="70" y="520" width="280" height="120" rx="14" fill="#262626" stroke="#e8a23d" stroke-width="2"/>
-<rect x="570" y="190" width="460" height="120" rx="14" fill="#262626" stroke="#4aa3df" stroke-width="2"/>
-<rect x="570" y="360" width="460" height="141" rx="14" fill="#262626" stroke="#4aa3df" stroke-width="2"/>
-<rect x="570" y="560" width="460" height="120" rx="14" fill="#262626" stroke="#4aa3df" stroke-width="2"/>
-<rect x="1250" y="190" width="320" height="120" rx="14" fill="#262626" stroke="#b48ad8" stroke-width="2"/>
-<rect x="1250" y="360" width="320" height="141" rx="14" fill="#262626" stroke="#b48ad8" stroke-width="2"/>
-<rect x="1250" y="670" width="320" height="141" rx="14" fill="#262626" stroke="#5fbf8f" stroke-width="2"/>
-<rect x="1250" y="840" width="320" height="70" rx="14" fill="#262626" stroke="#e06c6c" stroke-width="2"/>
-<text x="40" y="62.0" font-family="Helvetica, Arial, sans-serif" font-size="28" fill="#f2f2f2">X-vault</text>
-<text x="40" y="93.0" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#9aa0a6">Bookmarks on X become notes in Obsidian, by themselves; everything on your own computer</text>
-<text x="56" y="154.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#e8a23d">x.com IN CHROME</text>
-<text x="556" y="154.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#4aa3df">THE EXTENSION</text>
-<text x="1236" y="154.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#b48ad8">OBSIDIAN</text>
-<text x="1236" y="634.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#5fbf8f">OPTIONAL: THE DIGEST</text>
-<text x="86" y="222.0" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#f2f2f2">You click Bookmark</text>
-<text x="86" y="250.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">on x.com, or open the</text>
-<text x="86" y="271.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">Bookmarks page</text>
-<text x="86" y="372.0" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#f2f2f2">Your Home timeline</text>
-<text x="86" y="400.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">the posts that load</text>
-<text x="86" y="421.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">as you scroll</text>
-<text x="86" y="552.0" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#f2f2f2">X's compose box</text>
-<text x="86" y="580.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">opened with a reply you</text>
-<text x="86" y="601.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">edited; X-vault never</text>
-<text x="86" y="622.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">posts for you</text>
-<text x="586" y="222.0" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#f2f2f2">Page hook and relay</text>
-<text x="586" y="250.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">Reads X's own GraphQL answers in the</text>
-<text x="586" y="271.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">page, from its first request; only what</text>
-<text x="586" y="292.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">is needed leaves the page</text>
-<text x="586" y="392.0" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#f2f2f2">Service worker</text>
-<text x="586" y="420.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">Turns a post into a note (text, quote,</text>
-<text x="586" y="441.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">links, media, counts, topics); logs feed</text>
-<text x="586" y="462.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">posts hourly; saves tracked accounts;</text>
-<text x="586" y="483.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">cleans the feed up daily, with a warning</text>
-<text x="586" y="592.0" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#f2f2f2">Dashboard and popup</text>
-<text x="586" y="620.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">What you saved, topics, authors,</text>
-<text x="586" y="641.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">search everything (Cmd/Ctrl+K),</text>
-<text x="586" y="662.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">reply drafts to edit</text>
-<text x="1266" y="222.0" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#f2f2f2">Local REST API</text>
-<text x="1266" y="250.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">the community plugin,</text>
-<text x="1266" y="271.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">on 127.0.0.1: the only</text>
-<text x="1266" y="292.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">way in</text>
-<text x="1266" y="392.0" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#f2f2f2">The vault</text>
-<text x="1266" y="420.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">X Bookmarks/: one note a</text>
-<text x="1266" y="441.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">post; X Feed/: hourly</text>
-<text x="1266" y="462.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">logs, digests, reply</text>
-<text x="1266" y="483.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">options</text>
-<text x="1266" y="702.0" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#f2f2f2">digest.py</text>
-<text x="1266" y="730.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">every 3 hours, and --watch</text>
-<text x="1266" y="751.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">for Write 3 options and</text>
-<text x="1266" y="772.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">Ask about this post</text>
-<text x="1266" y="872.0" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#f2f2f2">Anthropic API</text>
-<text x="1266" y="900.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#9aa0a6">your own key</text>
-<path d="M350.0,240.0 L570.0,240.0" fill="none" stroke="#c9ccd1" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
-<path d="M350.0,390.0 L454.0,390.0 L461.9,389.3 L468.4,387.1 L473.5,383.5 L477.1,378.4 L479.3,371.9 L480.0,364.0 L480.0,306.0 L480.7,298.1 L482.9,291.6 L486.5,286.5 L491.6,282.9 L498.1,280.7 L506.0,280.0 L570.0,280.0" fill="none" stroke="#c9ccd1" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
-<path d="M800.0,310.0 L800.0,360.0" fill="none" stroke="#c9ccd1" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
-<path d="M1030.0,430.0 L1114.0,430.0 L1121.9,429.3 L1128.4,427.1 L1133.5,423.5 L1137.1,418.4 L1139.3,411.9 L1140.0,404.0 L1140.0,276.0 L1140.7,268.1 L1142.9,261.6 L1146.5,256.5 L1151.6,252.9 L1158.1,250.7 L1166.0,250.0 L1250.0,250.0" fill="none" stroke="#c9ccd1" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
-<text x="1042" y="415.0" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#9aa0a6">notes, logs</text>
-<path d="M1410.0,310.0 L1410.0,360.0" fill="none" stroke="#c9ccd1" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
-<path d="M1250.0,470.0 L1186.0,470.0 L1178.1,470.7 L1171.6,472.9 L1166.5,476.5 L1162.9,481.6 L1160.7,488.1 L1160.0,496.0 L1160.0,594.0 L1159.3,601.9 L1157.1,608.4 L1153.5,613.5 L1148.4,617.1 L1141.9,619.3 L1134.0,620.0 L1030.0,620.0" fill="none" stroke="#c9ccd1" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
-<text x="1042" y="605.0" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#9aa0a6">reads it</text>
-<path d="M570.0,640.0 L476.0,640.0 L468.1,639.3 L461.6,637.1 L456.5,633.5 L452.9,628.4 L450.7,621.9 L450.0,614.0 L450.0,606.0 L449.3,598.1 L447.1,591.6 L443.5,586.5 L438.4,582.9 L431.9,580.7 L424.0,580.0 L350.0,580.0" fill="none" stroke="#c9ccd1" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
-<text x="386" y="565.0" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#9aa0a6">Reply on X</text>
-<path d="M1410.0,670.0 L1410.0,501.0" fill="none" stroke="#c9ccd1" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
-<text x="1422" y="603.0" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#9aa0a6">reads the logs, writes</text>
-<path d="M1410.0,811.0 L1410.0,840.0" fill="none" stroke="#c9ccd1" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+<defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a1033"/><stop offset="1" stop-color="#0c2a3a"/></linearGradient></defs>
+<rect width="1640" height="1000" fill="url(#bg)"/>
+<rect x="40" y="130" width="340" height="560" rx="22" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1"/>
+<rect x="540" y="130" width="520" height="600" rx="22" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1"/>
+<rect x="1220" y="130" width="380" height="420" rx="22" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1"/>
+<rect x="1220" y="610" width="380" height="320" rx="22" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1"/>
+<rect x="70" y="190" width="280" height="100" rx="22" fill="#ffffff" fill-opacity="0.08" stroke="#ffb86b" stroke-width="1.4"/>
+<rect x="70" y="340" width="280" height="100" rx="22" fill="#ffffff" fill-opacity="0.08" stroke="#ffb86b" stroke-width="1.4"/>
+<rect x="70" y="520" width="280" height="120" rx="22" fill="#ffffff" fill-opacity="0.08" stroke="#ffb86b" stroke-width="1.4"/>
+<rect x="570" y="190" width="460" height="120" rx="22" fill="#ffffff" fill-opacity="0.08" stroke="#7cc7ff" stroke-width="1.4"/>
+<rect x="570" y="360" width="460" height="141" rx="22" fill="#ffffff" fill-opacity="0.08" stroke="#7cc7ff" stroke-width="1.4"/>
+<rect x="570" y="560" width="460" height="120" rx="22" fill="#ffffff" fill-opacity="0.08" stroke="#7cc7ff" stroke-width="1.4"/>
+<rect x="1250" y="190" width="320" height="120" rx="22" fill="#ffffff" fill-opacity="0.08" stroke="#c49bff" stroke-width="1.4"/>
+<rect x="1250" y="360" width="320" height="141" rx="22" fill="#ffffff" fill-opacity="0.08" stroke="#c49bff" stroke-width="1.4"/>
+<rect x="1250" y="670" width="320" height="141" rx="22" fill="#ffffff" fill-opacity="0.08" stroke="#6ff0c3" stroke-width="1.4"/>
+<rect x="1250" y="840" width="320" height="70" rx="22" fill="#ffffff" fill-opacity="0.08" stroke="#ff7aa8" stroke-width="1.4"/>
+<text x="40" y="62.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="28" fill="#f4f0ff" font-weight="bold">X-vault</text>
+<text x="40" y="93.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="15" fill="#c3b8e8">Bookmarks on X become notes in Obsidian, by themselves; everything on your own computer</text>
+<text x="56" y="154.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#ffb86b" font-weight="bold">x.com IN CHROME</text>
+<text x="556" y="154.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#7cc7ff" font-weight="bold">THE EXTENSION</text>
+<text x="1236" y="154.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c49bff" font-weight="bold">OBSIDIAN</text>
+<text x="1236" y="634.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#6ff0c3" font-weight="bold">OPTIONAL: THE DIGEST</text>
+<text x="86" y="222.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="20" fill="#f4f0ff" font-weight="600">You click Bookmark</text>
+<text x="86" y="250.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">on x.com, or open the</text>
+<text x="86" y="271.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">Bookmarks page</text>
+<text x="86" y="372.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="20" fill="#f4f0ff" font-weight="600">Your Home timeline</text>
+<text x="86" y="400.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">the posts that load</text>
+<text x="86" y="421.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">as you scroll</text>
+<text x="86" y="552.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="20" fill="#f4f0ff" font-weight="600">X's compose box</text>
+<text x="86" y="580.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">opened with a reply you</text>
+<text x="86" y="601.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">edited; X-vault never</text>
+<text x="86" y="622.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">posts for you</text>
+<text x="586" y="222.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="20" fill="#f4f0ff" font-weight="600">Page hook and relay</text>
+<text x="586" y="250.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">Reads X's own GraphQL answers in the</text>
+<text x="586" y="271.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">page, from its first request; only what</text>
+<text x="586" y="292.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">is needed leaves the page</text>
+<text x="586" y="392.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="20" fill="#f4f0ff" font-weight="600">Service worker</text>
+<text x="586" y="420.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">Turns a post into a note (text, quote,</text>
+<text x="586" y="441.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">links, media, counts, topics); logs feed</text>
+<text x="586" y="462.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">posts hourly; saves tracked accounts;</text>
+<text x="586" y="483.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">cleans the feed up daily, with a warning</text>
+<text x="586" y="592.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="20" fill="#f4f0ff" font-weight="600">Dashboard and popup</text>
+<text x="586" y="620.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">What you saved, topics, authors,</text>
+<text x="586" y="641.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">search everything (Cmd/Ctrl+K),</text>
+<text x="586" y="662.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">reply drafts to edit</text>
+<text x="1266" y="222.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="20" fill="#f4f0ff" font-weight="600">Local REST API</text>
+<text x="1266" y="250.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">the community plugin,</text>
+<text x="1266" y="271.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">on 127.0.0.1: the only</text>
+<text x="1266" y="292.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">way in</text>
+<text x="1266" y="392.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="20" fill="#f4f0ff" font-weight="600">The vault</text>
+<text x="1266" y="420.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">X Bookmarks/: one note a</text>
+<text x="1266" y="441.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">post; X Feed/: hourly</text>
+<text x="1266" y="462.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">logs, digests, reply</text>
+<text x="1266" y="483.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">options</text>
+<text x="1266" y="702.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="20" fill="#f4f0ff" font-weight="600">digest.py</text>
+<text x="1266" y="730.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">every 3 hours, and --watch</text>
+<text x="1266" y="751.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">for Write 3 options and</text>
+<text x="1266" y="772.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">Ask about this post</text>
+<text x="1266" y="872.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="20" fill="#f4f0ff" font-weight="600">Anthropic API</text>
+<text x="1266" y="900.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="14" fill="#c3b8e8">your own key</text>
+<path d="M350.0,240.0 L570.0,240.0" fill="none" stroke="#b9a7ff" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#h)"/>
+<path d="M350.0,390.0 L454.0,390.0 L461.9,389.3 L468.4,387.1 L473.5,383.5 L477.1,378.4 L479.3,371.9 L480.0,364.0 L480.0,306.0 L480.7,298.1 L482.9,291.6 L486.5,286.5 L491.6,282.9 L498.1,280.7 L506.0,280.0 L570.0,280.0" fill="none" stroke="#b9a7ff" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#h)"/>
+<path d="M800.0,310.0 L800.0,360.0" fill="none" stroke="#b9a7ff" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#h)"/>
+<path d="M1030.0,430.0 L1114.0,430.0 L1121.9,429.3 L1128.4,427.1 L1133.5,423.5 L1137.1,418.4 L1139.3,411.9 L1140.0,404.0 L1140.0,276.0 L1140.7,268.1 L1142.9,261.6 L1146.5,256.5 L1151.6,252.9 L1158.1,250.7 L1166.0,250.0 L1250.0,250.0" fill="none" stroke="#b9a7ff" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#h)"/>
+<text x="1042" y="415.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="13" fill="#c3b8e8">notes, logs</text>
+<path d="M1410.0,310.0 L1410.0,360.0" fill="none" stroke="#b9a7ff" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#h)"/>
+<path d="M1250.0,470.0 L1186.0,470.0 L1178.1,470.7 L1171.6,472.9 L1166.5,476.5 L1162.9,481.6 L1160.7,488.1 L1160.0,496.0 L1160.0,594.0 L1159.3,601.9 L1157.1,608.4 L1153.5,613.5 L1148.4,617.1 L1141.9,619.3 L1134.0,620.0 L1030.0,620.0" fill="none" stroke="#b9a7ff" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#h)"/>
+<text x="1042" y="605.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="13" fill="#c3b8e8">reads it</text>
+<path d="M570.0,640.0 L476.0,640.0 L468.1,639.3 L461.6,637.1 L456.5,633.5 L452.9,628.4 L450.7,621.9 L450.0,614.0 L450.0,606.0 L449.3,598.1 L447.1,591.6 L443.5,586.5 L438.4,582.9 L431.9,580.7 L424.0,580.0 L350.0,580.0" fill="none" stroke="#b9a7ff" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#h)"/>
+<text x="386" y="565.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="13" fill="#c3b8e8">Reply on X</text>
+<path d="M1410.0,670.0 L1410.0,501.0" fill="none" stroke="#b9a7ff" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#h)"/>
+<text x="1422" y="603.0" font-family="'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="13" fill="#c3b8e8">reads the logs, writes</text>
+<path d="M1410.0,811.0 L1410.0,840.0" fill="none" stroke="#b9a7ff" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#h)"/>
 </svg>
